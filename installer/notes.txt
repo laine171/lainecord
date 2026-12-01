@@ -1,4 +1,18 @@
-Jump to unread: press Alt+U to go to your next unread conversation
-Share songs: put the current song's link in the chat box from the Spotify player
-Lower music while others talk: a switch under Devices in the Spotify player
-Better backups: one file with your themes, wallpaper, pins, templates and more, and you can undo a restore
+The Lobby: your friends as a little world on the Friends page. Press Alt+L to see it big
+Avatars: make your own character, share it with friends on Lainecord, and send stickers of it
+Spotlight: press Ctrl+Space to find any chat, start timers, play music and switch themes
+Home page: the Friends page now has what you did today, who is in voice, what is coming up and notes
+Focus modes: Gaming, Sleep, Streaming and Work. By hand, on a schedule, or while a game runs
+Pop-out chat: press Alt+P for a small chat window that stays on top
+Notification center: press Alt+N to see and answer everything you missed
+Quick reply: answer a message right from its notification
+Quick reactions: hold a message bubble to react
+Photo markup: draw on pictures, hide parts or crop them before you send them
+Chat wallpapers: give a person, group or server its own background
+Live themes: a moving background, and colors from any picture you like
+Message effects: confetti, hearts, balloons, fireworks and snow. Try /effect
+Birthdays: save birthdays and private notes about people, and be reminded on the day
+Calls: a volume slider for everyone in the Island, and a sleep timer in Control Center
+Dock: server icons grow under the pointer
+Health check: type /health to see if everything works
+Beta updates: get new versions early, under Updater in settings

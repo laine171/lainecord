@@ -1,0 +1,43 @@
+.vc-health-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-radius: 22px;
+    background: rgb(var(--vc-sheet-ink) / 0.1);
+}
+
+.vc-health-top b {
+    font-size: 18px;
+}
+
+.vc-health-top[data-state="good"] {
+    background: #1c7a41;
+    color: #fff;
+}
+
+.vc-health-top[data-state="bad"] {
+    background: #a8242f;
+    color: #fff;
+}
+
+.vc-sheet-item .vc-health-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgb(var(--vc-sheet-ink) / 0.16);
+    color: inherit;
+}
+
+.vc-sheet-item .vc-health-mark[data-state="good"] {
+    background: #1f8a4a;
+    color: #fff;
+}
+
+.vc-sheet-item .vc-health-mark[data-state="bad"] {
+    background: #cf2f3b;
+    color: #fff;
+}

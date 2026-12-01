@@ -1,0 +1,183 @@
+.vc-overlay:has(> .vc-nc) {
+    align-items: stretch;
+    justify-content: flex-end;
+    padding: 46px 14px 14px;
+    background: rgb(0 0 0 / 0.16);
+}
+
+.vc-nc {
+    width: min(400px, 100%);
+    max-height: none;
+    animation: vc-nc-in 0.36s cubic-bezier(0.25, 1.1, 0.4, 1);
+}
+
+.vc-nc .vc-sheet-body {
+    padding: 0;
+    overflow: hidden;
+}
+
+.vc-sheet .vc-nc-top {
+    align-items: center;
+    padding: 18px 18px 4px 24px;
+}
+
+.vc-nc-top h2 {
+    flex: 1;
+}
+
+.vc-nc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    padding: 0 16px 20px;
+    overflow: auto;
+    scrollbar-width: none;
+}
+
+.vc-nc .vc-nc-list > p {
+    padding: 4px 8px;
+}
+
+.vc-nc-group {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 24px;
+    background: rgb(var(--vc-sheet-ink) / 0.09);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+.vc-nc-group[data-stacked="true"]::after {
+    position: absolute;
+    inset: auto 14px -6px;
+    height: 12px;
+    border-radius: 0 0 20px 20px;
+    background: rgb(var(--vc-sheet-ink) / 0.07);
+    clip-path: inset(6px 0 0);
+    content: "";
+}
+
+.vc-sheet .vc-nc-group > header {
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+}
+
+.vc-nc-group header > b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-nc-group header small {
+    color: rgb(var(--vc-sheet-ink) / 0.76);
+    font-size: 12px;
+}
+
+.vc-nc-group header button {
+    padding: 3px 10px;
+    border: 0;
+    border-radius: 99px;
+    background: rgb(var(--vc-sheet-ink) / 0.12);
+    color: inherit;
+    font: 600 12px/18px var(--font-primary);
+    cursor: pointer;
+}
+
+.vc-nc-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px;
+    margin: 0 -6px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.vc-nc-entry:hover {
+    background: rgb(var(--vc-sheet-ink) / 0.08);
+}
+
+.vc-nc-entry .vc-island-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
+.vc-nc-entry > span:last-child {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.vc-nc-entry b {
+    font-size: 14px;
+    line-height: 18px;
+}
+
+.vc-nc-entry span > span {
+    display: -webkit-box;
+    overflow: hidden;
+    color: rgb(var(--vc-sheet-ink) / 0.82);
+    font-size: 13px;
+    line-height: 17px;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.vc-nc-group input {
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 99px;
+    background: rgb(var(--vc-sheet-ink) / 0.08);
+    color: inherit;
+    font: 400 14px/20px var(--font-primary);
+}
+
+.vc-nc-group input::placeholder {
+    color: rgb(var(--vc-sheet-ink) / 0.64);
+}
+
+.vc-nc-launch {
+    position: relative;
+}
+
+.vc-nc-launch span {
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    min-width: 8px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: #e0352b;
+    color: #fff;
+    font: 700 11px/17px var(--font-primary);
+}
+
+@keyframes vc-nc-in {
+    from {
+        opacity: 0;
+        transform: translateX(40px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-nc {
+        animation: none;
+    }
+}

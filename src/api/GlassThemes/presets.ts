@@ -32,7 +32,24 @@ export const PRESETS: Record<string, Preset> = {
     frost: { name: "Frost", accent: "#3f8fd9", glows: ["#9fd0ff", "#d6ecff", "#b5b8ff"], dark: "#16222f", light: "#eef5fc" }
 };
 
-export const getPreset = (id: string) => PRESETS[id] ?? PRESETS[DEFAULT_PRESET];
+let custom: Preset | null = null;
+
+export const CUSTOM = "custom";
+export const getCustom = () => custom;
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Accent, three glows, dark and light base */
+export function parseCustom(text: unknown): Preset | null {
+    const colors = typeof text === "string" ? text.split(",") : [];
+    if (colors.length !== 6 || !colors.every(c => HEX.test(c))) return null;
+    const [accent, a, b, c, dark, light] = colors;
+    return { name: "My picture", accent, glows: [a, b, c], dark, light };
+}
+
+export const setCustom = (text: unknown) => void (custom = parseCustom(text));
+
+export const getPreset = (id: string) => id === CUSTOM && custom ? custom : Object.hasOwn(PRESETS, id) ? PRESETS[id] : PRESETS[DEFAULT_PRESET];
 
 export const getGlows = ({ glows: [a, b, c] }: Preset) => [
     `radial-gradient(90% 80% at 0% 0%, ${a}c0, transparent 70%)`,

@@ -1,0 +1,132 @@
+.vc-focus-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vc-focus-mode {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-right: 16px;
+    border-radius: 24px;
+    background: rgb(var(--vc-sheet-ink) / 0.08);
+}
+
+.vc-focus-mode[data-active="true"] {
+    background: color-mix(in srgb, var(--brand-500) 70%, black);
+    color: #fff;
+}
+
+.vc-focus-mode[data-active="true"] .vc-sheet-button {
+    background: rgb(255 255 255 / 0.2);
+    color: #fff;
+}
+
+.vc-focus-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px 4px 14px 16px;
+    border: 0;
+    border-radius: 24px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.vc-focus-main > span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(var(--vc-sheet-ink) / 0.12);
+}
+
+.vc-focus-mode[data-active="true"] .vc-focus-main > span {
+    background: #fff;
+    color: #222;
+}
+
+.vc-focus-main div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.vc-focus-main b {
+    font-size: 16px;
+    line-height: 20px;
+}
+
+.vc-focus-main small {
+    font-size: 13px;
+    line-height: 17px;
+    opacity: 0.85;
+}
+
+.vc-focus-switch {
+    width: 100%;
+}
+
+.vc-focus-switch i {
+    flex: none;
+    width: 46px;
+    height: 28px;
+    border-radius: 99px;
+    background:
+        radial-gradient(circle at 14px 50%, #fff 11.5px, transparent 12px), rgb(128 128 128 / 0.5);
+}
+
+.vc-focus-switch[aria-checked="true"] i {
+    background: radial-gradient(circle at 32px 50%, #fff 11.5px, transparent 12px), #2fb552;
+}
+
+.vc-focus-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.vc-focus-chips > span:first-child {
+    min-width: 72px;
+    font-weight: 600;
+}
+
+.vc-focus-chips button,
+.vc-focus-chips input {
+    padding: 7px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(var(--vc-sheet-ink) / 0.1);
+    color: inherit;
+    font: 500 13px/18px var(--font-primary);
+    cursor: pointer;
+}
+
+.vc-focus-chips input {
+    color-scheme: dark;
+}
+
+body:has(.theme-light) .vc-focus-chips input {
+    color-scheme: light;
+}
+
+.vc-focus-chips button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--brand-500) 72%, black);
+    color: #fff;
+}
+
+/* Its popup is a system window that can't match. Times are typed instead */
+.vc-focus-chips input::-webkit-calendar-picker-indicator {
+    display: none;
+}

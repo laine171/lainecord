@@ -50,6 +50,42 @@ export function Waveform({ active }: { active: boolean; }) {
     );
 }
 
+// Discord stores volume as amplitude, but its sliders follow how loud it sounds
+export const toSlider = (amplitude: number) => {
+    if (amplitude <= 0) return 0;
+    const n = amplitude / 100;
+    return (n < 1 ? n ** (1 / 2.8) : 20 * Math.log10(n) / 6 + 1) * 100;
+};
+export const fromSlider = (value: number) => {
+    if (value <= 0) return 0;
+    const n = value / 100;
+    return (n < 1 ? n ** 2.8 : 10 ** ((n - 1) * 6 / 20)) * 100;
+};
+
+export function VolumeSlider({ label, icon, value, max, onChange }: { label: string; icon: ReactNode; value: number; max: number; onChange(value: number): void; }) {
+    const [local, setLocal] = useState(value);
+    useEffect(() => setLocal(value), [value]);
+
+    return (
+        <label className="vc-island-cc-slider" style={{ "--fill": `${Math.min(100, local / max * 100)}%` } as React.CSSProperties}>
+            {icon}
+            <input
+                type="range"
+                aria-label={label}
+                aria-valuetext={`${Math.round(local)}%`}
+                min={0}
+                max={max}
+                value={Math.round(local)}
+                onChange={e => {
+                    const v = Number(e.currentTarget.value);
+                    setLocal(v);
+                    onChange(v);
+                }}
+            />
+        </label>
+    );
+}
+
 interface ControlButtonProps {
     label: string;
     variant?: "on" | "danger" | "accept";
@@ -143,6 +179,8 @@ export function Expandable({ label, position, pill, panel, onPillClick }: Expand
             setExpandedSoon(false, 300);
         };
         const onMove = (e: PointerEvent) => {
+            // Dragging a slider past the edge
+            if (e.buttons) return;
             if (!(e.target as Element).closest?.(".vc-island")) return close();
             if (closing) clearTimeout(hoverTimer.current);
             closing = false;

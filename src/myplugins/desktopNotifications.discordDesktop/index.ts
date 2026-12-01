@@ -10,7 +10,10 @@ import { definePluginSettings, Settings } from "@api/Settings";
 import { CLIENT_AUTHOR } from "@shared/branding";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType, PluginNative, StartAt } from "@utils/types";
+import { ChannelRouter, ChannelStore } from "@webpack/common";
 
+import { canReply, sendReply } from "../voiceIsland/reply";
+import { bundle } from "./bundle";
 import type { Corner } from "./native";
 
 const Native = VencordNative.pluginHelpers.DesktopNotifications as PluginNative<typeof import("./native")>;
@@ -33,6 +36,16 @@ const settings = definePluginSettings({
         default: 6,
         stickToMarkers: true
     },
+    quickReply: {
+        type: OptionType.BOOLEAN,
+        description: "Answer messages right from the notification",
+        default: true
+    },
+    bundle: {
+        type: OptionType.BOOLEAN,
+        description: "Turn many messages from one group or channel into a single notification",
+        default: true
+    },
     hideFromCapture: {
         type: OptionType.BOOLEAN,
         description: "Keep notifications out of screen shares and recordings",
@@ -42,6 +55,38 @@ const settings = definePluginSettings({
 
 let Original: typeof Notification | undefined;
 let nextId = 0;
+
+/** Discord tags notifications with the id of the message. Remembers where recent ones were sent */
+const channels = new Map<string, string>();
+const MAX_CHANNELS = 50;
+
+function getReplyChannel(tag: string) {
+    try {
+        const channelId = settings.store.quickReply && channels.get(tag);
+        return channelId && canReply(channelId) ? channelId : null;
+    } catch (e) {
+        logger.error("Failed to check whether replying is possible", e);
+        return null;
+    }
+}
+
+function isDirect(channelId: string) {
+    try {
+        return ChannelStore.getChannel(channelId)?.type === 1;
+    } catch {
+        return true;
+    }
+}
+
+async function reply(channelId: string, title: string, content: string) {
+    try {
+        await sendReply(channelId, content);
+    } catch (e) {
+        logger.error("Failed to send a reply", e);
+        const notification = new GlassNotification("Your reply wasn't sent", { body: `To ${title}: ${content}` });
+        notification.onclick = () => ChannelRouter.transitionToChannel(channelId);
+    }
+}
 
 function getAccent() {
     const { preset, customAccent } = Settings.glassTheme;
@@ -66,7 +111,7 @@ class GlassNotification extends EventTarget {
     readonly body: string;
     readonly icon: string;
     readonly tag: string;
-    private readonly id: string;
+    private id: string;
     private fallback: Notification | undefined;
 
     constructor(title: string, options: NotificationOptions = {}) {
@@ -77,10 +122,19 @@ class GlassNotification extends EventTarget {
         this.tag = options.tag ?? "";
         this.id = this.tag ? `tag-${this.tag.replace(/[^\w-]/g, "")}` : `n-${nextId++}`;
 
+        const replyTo = getReplyChannel(this.tag);
+        const channelId = settings.store.bundle ? channels.get(this.tag) : undefined;
+        const many = channelId && !isDirect(channelId) ? bundle(channelId) : null;
+        if (many) {
+            this.id = `bundle-${channelId}`;
+            many.ids.forEach(id => Native.dismiss(id));
+        } else if (channelId) bundle.remember(channelId, this.id);
+
         Native.show({
             id: this.id,
-            title,
-            body: this.body,
+            title: many ? `${many.count} new messages` : title,
+            canReply: !!replyTo && !many,
+            body: many ? `${title}: ${this.body}` : this.body,
             icon: this.icon,
             accent: getAccent(),
             light: document.documentElement.classList.contains("theme-light"),
@@ -90,6 +144,7 @@ class GlassNotification extends EventTarget {
         }).then(
             result => {
                 if (result === "click") this.emit("click");
+                else if (typeof result === "object" && replyTo) reply(replyTo, title, result.reply);
                 this.emit("close");
             },
             error => {
@@ -128,6 +183,15 @@ export default definePlugin({
     settings,
 
     startAt: StartAt.Init,
+
+    flux: {
+        // Sent by Discord right before it shows the notification
+        RPC_NOTIFICATION_CREATE({ channelId, message }: { channelId: string; message?: { id: string; }; }) {
+            if (!message?.id) return;
+            channels.set(message.id, channelId);
+            if (channels.size > MAX_CHANNELS) channels.delete(channels.keys().next().value!);
+        }
+    },
 
     start() {
         if (IS_WEB || !Native) return;

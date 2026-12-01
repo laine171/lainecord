@@ -42,6 +42,7 @@ export type SettingsPluginUiElements = {
 export interface Settings {
     autoUpdate: boolean;
     autoUpdateNotification: boolean,
+    betaUpdates: boolean;
     useQuickCss: boolean;
     eagerPatches: boolean;
     disableBackgroundOptimization: boolean;
@@ -95,6 +96,9 @@ export interface Settings {
         wallpaper: boolean;
         schedule: boolean;
         nightPreset: string;
+        /** Colors from a picture */
+        custom: string;
+        live: boolean;
     };
 
     cleanMode: CleanOptions;
@@ -119,6 +123,7 @@ export interface Settings {
 const DefaultSettings: Settings = {
     autoUpdate: true,
     autoUpdateNotification: true,
+    betaUpdates: false,
     useQuickCss: true,
     themeLinks: [],
     disableBackgroundOptimization: true,
@@ -152,7 +157,9 @@ const DefaultSettings: Settings = {
         panels: true,
         wallpaper: false,
         schedule: false,
-        nightPreset: "midnight"
+        nightPreset: "midnight",
+        custom: "",
+        live: false
     },
 
     liteMode: {

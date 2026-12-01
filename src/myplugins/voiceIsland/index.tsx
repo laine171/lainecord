@@ -31,6 +31,7 @@ let root: Root | undefined;
 let container: HTMLElement | undefined;
 let lastPreset: string;
 let removePrivacyListener: (() => void) | undefined;
+let callStart = 0;
 
 const settings = definePluginSettings({
     position: {
@@ -222,6 +223,13 @@ export default definePlugin({
             } catch (e) {
                 logger.error("Failed to show message", e);
             }
+        },
+
+        VOICE_CHANNEL_SELECT({ channelId }: { channelId?: string | null; }) {
+            if (channelId) return void (callStart ||= Date.now());
+            const minutes = callStart ? Math.round((Date.now() - callStart) / 60_000) : 0;
+            callStart = 0;
+            if (minutes && settings.store.moments) showMoment("headphones", minutes < 60 ? `${minutes} min call` : `${Math.floor(minutes / 60)} h ${minutes % 60} min call`);
         },
 
         AUDIO_TOGGLE_SELF_MUTE() {

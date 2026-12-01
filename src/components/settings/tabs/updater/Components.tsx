@@ -21,7 +21,7 @@ import { runWithDispatch } from "./runWithDispatch";
 function Changes({ updates }: { updates: typeof changes; }) {
     return (
         <Card>
-            <Heading>Version {updates[0].hash}</Heading>
+            <Heading>Version {updates[0].hash}{updates[0].author === "beta" && " (beta)"}</Heading>
             <ul className="vc-updater-notes">
                 {updates.map(({ message }, i) => <li key={i}>{message}</li>)}
             </ul>

@@ -7,7 +7,8 @@
 import "./glassThemes.css";
 
 import { isColor } from "@api/GlassThemes/css";
-import { getGlows, getPreset, PRESETS } from "@api/GlassThemes/presets";
+import { paletteFromFile } from "@api/GlassThemes/palette";
+import { CUSTOM, getCustom, getGlows, getPreset, PRESETS } from "@api/GlassThemes/presets";
 import { exportTheme, parseTheme } from "@api/GlassThemes/share";
 import { setWallpaper } from "@api/GlassThemes/wallpaper";
 import { Settings, useSettings } from "@api/Settings";
@@ -21,7 +22,7 @@ import { IS_WINDOWS } from "@utils/constants";
 import { copyWithToast } from "@utils/discord";
 import { promptToRestart } from "@utils/promptToRestart";
 import { chooseFile } from "@utils/web";
-import { Select, Slider, TextInput, useState } from "@webpack/common";
+import { Select, showToast, Slider, TextInput, useState } from "@webpack/common";
 
 function setBackground(value: "gradient" | "desktop") {
     Settings.glassTheme.background = value;
@@ -57,6 +58,19 @@ function AccentInput() {
 async function pickWallpaper() {
     const file = await chooseFile("image/*");
     if (file) await setWallpaper(file);
+}
+
+async function pickColors() {
+    const file = await chooseFile("image/*");
+    if (!file) return;
+    try {
+        Settings.glassTheme.custom = await paletteFromFile(file);
+        Settings.glassTheme.customAccent = "";
+        Settings.glassTheme.preset = CUSTOM;
+        Settings.glassTheme.enabled = true;
+    } catch {
+        showToast({ text: "This picture can't be opened", variant: "critical" });
+    }
 }
 
 function ShareSection() {
@@ -143,6 +157,7 @@ function CleanSection() {
 export function GlassThemesTab() {
     const { glassTheme: theme, liteMode } = useSettings(["glassTheme.*", "liteMode.*"]);
     const selected = theme.enabled ? getPreset(theme.preset) : null;
+    const custom = theme.custom ? getCustom() : null;
 
     return (
         <Flex flexDirection="column" gap="1.5em">
@@ -173,7 +188,28 @@ export function GlassThemesTab() {
                         </span>
                     </button>
                 ))}
+                {custom && (
+                    <button
+                        type="button"
+                        className="vc-glass-swatch"
+                        aria-pressed={custom === selected}
+                        style={{ background: `${getGlows(custom)}, ${custom.dark}` }}
+                        onClick={() => {
+                            theme.preset = CUSTOM;
+                            theme.enabled = true;
+                        }}
+                    >
+                        <span className="vc-glass-label">
+                            <span className="vc-glass-dot" style={{ background: custom.accent }} />
+                            {custom.name}
+                        </span>
+                    </button>
+                )}
             </div>
+
+            <Flex gap="8px">
+                <Button size="small" onClick={pickColors}>Colors from a picture</Button>
+            </Flex>
 
             <FormSwitch
                 title="Lite mode"
@@ -195,6 +231,14 @@ export function GlassThemesTab() {
                             description="Glass panels, menus and popups"
                             value={theme.glass}
                             onChange={v => theme.glass = v}
+                            hideBorder
+                        />
+                        <FormSwitch
+                            title="Live background"
+                            description="The theme gradient slowly moves. It stops while Discord is in the background, and with Lite mode, a wallpaper or the desktop behind the glass"
+                            value={theme.live}
+                            onChange={v => theme.live = v}
+                            disabled={!theme.glass}
                             hideBorder
                         />
                         <FormSwitch

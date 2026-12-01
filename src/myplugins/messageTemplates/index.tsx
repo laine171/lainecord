@@ -121,7 +121,7 @@ function Picker({ close, draft }: { close(): void; draft: string; }) {
     );
 }
 
-function open() {
+export function open() {
     const draft = DraftStore.getDraft(SelectedChannelStore.getChannelId(), DraftType.ChannelMessage) ?? "";
     openSheet("Templates", "Press Enter to put one in the chat box", close => <Picker close={close} draft={draft} />);
 }

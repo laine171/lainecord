@@ -10,8 +10,8 @@ import { findByPropsLazy, findStoreLazy } from "@webpack";
 import { ChannelRouter, ChannelStore, GuildStore, MediaEngineStore, RTCConnectionStore, useEffect, useRef, UserStore, useState, useStateFromStores, VoiceStateStore } from "@webpack/common";
 
 import { canSeeChannel, usePrivacy } from "../privacyMode/state";
-import { AcceptIcon, DeafIcon, HangUpIcon, HeadphonesIcon, MicIcon, MicOffIcon, OpenIcon } from "./icons";
-import { Avatar, ControlButton, Expandable, formatTime, getName, Shell, Waveform } from "./parts";
+import { AcceptIcon, DeafIcon, HangUpIcon, HeadphonesIcon, MicIcon, MicOffIcon, OpenIcon, SpeakerIcon } from "./icons";
+import { Avatar, ControlButton, Expandable, formatTime, fromSlider, getName, IconButton, Shell, toSlider, VolumeSlider, Waveform } from "./parts";
 
 const SpeakingStore: FluxStore & { isSpeaking(userId: string): boolean; } = findStoreLazy("SpeakingStore");
 const VoiceActions = findByPropsLazy("selectVoiceChannel", "selectPrivateChannel");
@@ -86,6 +86,27 @@ function useJoinToast(participants: Participant[], enabled: boolean) {
     return toast;
 }
 
+function PersonVolume({ userId, guildId }: { userId: string; guildId?: string | null; }) {
+    const volume = useStateFromStores([MediaEngineStore], () => MediaEngineStore.getLocalVolume(userId), [userId]);
+    const muted = useStateFromStores([MediaEngineStore], () => MediaEngineStore.isLocalMute(userId), [userId]);
+    const name = getName(userId, guildId);
+    return (
+        <div className="vc-island-person">
+            <Avatar userId={userId} guildId={guildId} size={34} />
+            <div>
+                <span className="vc-island-person-name">
+                    <span>{name}</span>
+                    <small>{muted ? "Muted by you" : `${Math.round(toSlider(volume))}%`}</small>
+                </span>
+                <VolumeSlider label={`Volume of ${name}`} icon={null} value={toSlider(volume)} max={200} onChange={v => AudioActions.setLocalVolume(userId, fromSlider(v))} />
+            </div>
+            <IconButton label={muted ? `Unmute ${name} for you` : `Mute ${name} for you`} onClick={() => AudioActions.toggleLocalMute(userId)}>
+                {muted ? <MicOffIcon size={18} /> : <SpeakerIcon size={18} />}
+            </IconButton>
+        </div>
+    );
+}
+
 export function ActiveCall({ channelId, position, joinToasts }: { channelId: string; position: string; joinToasts: boolean; }) {
     const channel = useStateFromStores([ChannelStore], () => ChannelStore.getChannel(channelId), [channelId]);
     usePrivacy();
@@ -96,6 +117,7 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
     const speakingKey = useStateFromStores([SpeakingStore], () =>
         participants.filter(p => !p.muted && SpeakingStore.isSpeaking(p.id)).map(p => p.id).join(",")
         , [participants.map(p => `${p.id}${p.muted}`).join()]);
+    const [showVolumes, setShowVolumes] = useState(false);
     const [selfMute, selfDeaf] = useSelfAudio();
     const connected = useStateFromStores([RTCConnectionStore], () => RTCConnectionStore.isConnected());
     const quality = useStateFromStores([RTCConnectionStore], () => RTCConnectionStore.getQuality());
@@ -106,6 +128,7 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
     const guildId = channel.guild_id;
     const guildName = visible && guildId ? GuildStore.getGuild(guildId)?.name : null;
     const featured = speaking[0] ?? participants.find(p => p.id !== UserStore.getCurrentUser()?.id)?.id ?? participants[0]?.id;
+    const others = participants.filter(p => p.id !== UserStore.getCurrentUser()?.id);
     const time = connected ? <Timer channelId={channelId} /> : <span className="vc-island-time">Connecting</span>;
 
     return (
@@ -140,7 +163,11 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
                         {time}
                     </header>
 
-                    <div className="vc-island-grid">
+                    {showVolumes && <div className="vc-island-people">
+                        {others.map(p => <PersonVolume key={p.id} userId={p.id} guildId={guildId} />)}
+                        {!others.length && <p>Nobody else is here.</p>}
+                    </div>}
+                    {!showVolumes && <div className="vc-island-grid">
                         {participants.slice(0, MAX_TILES).map(p => (
                             <div key={p.id} className="vc-island-tile">
                                 <Avatar userId={p.id} guildId={guildId} size={46} speaking={speaking.includes(p.id)} />
@@ -155,7 +182,7 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
                                 <span className="vc-island-avatar vc-island-more">+{participants.length - MAX_TILES}</span>
                             </div>
                         )}
-                    </div>
+                    </div>}
 
                     <div className="vc-island-controls">
                         <ControlButton label={selfMute ? "Unmute" : "Mute"} variant={selfMute ? "on" : undefined} pressed={selfMute} onClick={() => AudioActions.toggleSelfMute()}>
@@ -163,6 +190,9 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
                         </ControlButton>
                         <ControlButton label={selfDeaf ? "Undeafen" : "Deafen"} variant={selfDeaf ? "on" : undefined} pressed={selfDeaf} onClick={() => AudioActions.toggleSelfDeaf()}>
                             {selfDeaf ? <DeafIcon /> : <HeadphonesIcon />}
+                        </ControlButton>
+                        <ControlButton label="Volumes" pressed={showVolumes} onClick={() => setShowVolumes(!showVolumes)}>
+                            <SpeakerIcon />
                         </ControlButton>
                         <ControlButton label="Open call" onClick={() => ChannelRouter.transitionToChannel(channelId)}>
                             <OpenIcon />

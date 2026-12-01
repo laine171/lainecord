@@ -36,6 +36,7 @@ import { relaunch } from "@utils/native";
 import { promptToRestart } from "@utils/promptToRestart";
 import { React } from "@webpack/common";
 
+import { openHealth } from "../../../../myplugins/healthCheck";
 import { MacOSVibrancySettings } from "./MacVibrancySettings";
 import { NotificationSection } from "./NotificationSettings";
 import { openPlayground } from "./playground";
@@ -153,6 +154,11 @@ function VencordSettings() {
                         Icon={PaintbrushIcon}
                         text="Edit QuickCSS"
                         action={() => VencordNative.quickCss.openEditor()}
+                    />
+                    <QuickAction
+                        Icon={LogIcon}
+                        text="Health Check"
+                        action={openHealth}
                     />
                     <QuickAction
                         Icon={LogIcon}

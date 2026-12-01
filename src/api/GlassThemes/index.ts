@@ -12,7 +12,7 @@ import { buildCleanCss } from "./clean";
 import { buildThemeCss, isColor } from "./css";
 import { buildIosCss } from "./ios";
 import { liteCss } from "./lite";
-import { getPreset } from "./presets";
+import { getPreset, setCustom } from "./presets";
 import { isNight, msUntilSwitch } from "./schedule";
 import { getWallpaperUrl, loadWallpaper } from "./wallpaper";
 
@@ -23,6 +23,7 @@ function applyGlassTheme() {
     style ??= createAndAppendStyle("vc-glass-theme", managedStyleRootNode);
 
     clearTimeout(scheduleTimer);
+    setCustom(Settings.glassTheme.custom);
 
     const { enabled, preset: presetId, customAccent, glass, floating, background, tint, blur, trafficLights, controls, motion, appIcons, focusMenus, serverList, panels, schedule, nightPreset } = Settings.glassTheme;
     const lite = Settings.liteMode.enabled;
@@ -45,7 +46,8 @@ function applyGlassTheme() {
         tint,
         blur: lite ? 0 : blur,
         trafficLights,
-        wallpaperUrl: lite ? null : getWallpaperUrl()
+        wallpaperUrl: lite ? null : getWallpaperUrl(),
+        live: Settings.glassTheme.live && !lite
     }) + extraCss + (lite ? liteCss(true) : "");
 }
 
@@ -55,6 +57,11 @@ function applyGlassTheme() {
  */
 export function initGlassTheme(onChange: () => void) {
     applyGlassTheme();
+    const setAway = () => document.documentElement.classList.toggle("vc-away", !document.hasFocus() || document.hidden);
+    window.addEventListener("focus", setAway);
+    window.addEventListener("blur", setAway);
+    document.addEventListener("visibilitychange", setAway);
+
     if (Settings.glassTheme.wallpaper) loadWallpaper().then(applyGlassTheme);
 
     SettingsStore.addGlobalChangeListener((_, path) => {

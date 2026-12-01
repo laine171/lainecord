@@ -5,18 +5,22 @@
  */
 
 import { getGlows, getPreset, PRESETS } from "@api/GlassThemes/presets";
+import { isPluginEnabled } from "@api/PluginManager";
 import { Settings, useSettings } from "@api/Settings";
 import { getUserSettingLazy } from "@api/UserSettings";
-import { FluxDispatcher, MediaEngineStore, StreamerModeStore, useEffect, useRef, useState, useStateFromStores } from "@webpack/common";
+import { FluxDispatcher, MediaEngineStore, StreamerModeStore, useEffect, useRef, useStateFromStores } from "@webpack/common";
 import type { ReactNode } from "react";
 
+import { openFocus } from "../focusModes";
+import { getActive, MODES, settings as focusSettings } from "../focusModes/modes";
 import { togglePrivacyMode } from "../privacyMode/control";
 import { usePrivacy } from "../privacyMode/state";
+import { PRESET_MINUTES, startSleepTimer, stopSleepTimer } from "../sleepTimer/timer";
 import { AudioActions, useSelfAudio } from "./Call";
 import { DeafIcon, EyeOffIcon, HeadphonesIcon, ICONS, LockIcon, MicIcon, MicOffIcon, MoonIcon, NextIcon, PauseIcon, PlayIcon, ShieldIcon, SpeakerIcon } from "./icons";
-import { Countdown, IconButton, Shell } from "./parts";
+import { Countdown, fromSlider, IconButton, Shell, toSlider, VolumeSlider } from "./parts";
 import { SpotifyStore, type Track } from "./SpotifyStore";
-import { Activity, updateIsland } from "./store";
+import { Activity, updateIsland, useIsland } from "./store";
 
 const StatusSetting = getUserSettingLazy<string>("status", "status")!;
 
@@ -28,29 +32,6 @@ function Tile({ label, name, active, color, onClick, children }: { label: string
             {children}
             <span>{label}</span>
         </button>
-    );
-}
-
-function VolumeSlider({ label, icon, value, max, onChange }: { label: string; icon: ReactNode; value: number; max: number; onChange(value: number): void; }) {
-    const [local, setLocal] = useState(value);
-    useEffect(() => setLocal(value), [value]);
-
-    return (
-        <label className="vc-island-cc-slider" style={{ "--fill": `${local / max * 100}%` } as React.CSSProperties}>
-            {icon}
-            <input
-                type="range"
-                aria-label={label}
-                min={0}
-                max={max}
-                value={local}
-                onChange={e => {
-                    const v = Number(e.currentTarget.value);
-                    setLocal(v);
-                    onChange(v);
-                }}
-            />
-        </label>
     );
 }
 
@@ -78,11 +59,41 @@ function ThemeSwatches() {
     );
 }
 
+function FocusTile() {
+    const status = StatusSetting.useSetting();
+    focusSettings.use(["active"]);
+    const focus = isPluginEnabled("FocusModes");
+    const mode = focus ? getActive() : null;
+    return focus
+        ? <Tile label={mode ? MODES[mode.id].name : "Focus"} name="Focus" active={!!mode} color="#5e5ce6" onClick={() => {
+            close();
+            openFocus();
+        }}><MoonIcon /></Tile>
+        : <Tile label="Focus" name="Do Not Disturb" active={status === "dnd"} color="#5e5ce6" onClick={() => StatusSetting.updateSetting(status === "dnd" ? "online" : "dnd")}><MoonIcon /></Tile>;
+}
+
+function SleepRow() {
+    const endsAt = useIsland().activities.get("sleep")?.endsAt;
+    return (
+        <div className="vc-island-cc-row">
+            <span className="vc-island-icon"><MoonIcon size={16} /></span>
+            <span className="vc-island-titles"><strong>Sleep timer</strong></span>
+            {endsAt
+                ? <>
+                    <Countdown endsAt={endsAt} />
+                    <button type="button" className="vc-island-cc-action" onClick={stopSleepTimer}>Stop</button>
+                </>
+                : PRESET_MINUTES.map(m => (
+                    <button key={m} type="button" className="vc-island-cc-chip" aria-label={`${m} minutes`} onClick={() => startSleepTimer(m)}>{m < 60 ? `${m}m` : `${m / 60}h`}</button>
+                ))}
+        </div>
+    );
+}
+
 export function ControlCenter({ position, music, activity }: { position: string; music: { track: Track; isPlaying: boolean; } | null; activity: Activity | null; }) {
     const ref = useRef<HTMLDivElement>(null);
     const privacy = usePrivacy();
     const [selfMute, selfDeaf] = useSelfAudio();
-    const status = StatusSetting.useSetting();
     const streamerMode = useStateFromStores([StreamerModeStore], () => StreamerModeStore.enabled);
     const inputVolume = useStateFromStores([MediaEngineStore], () => MediaEngineStore.getInputVolume());
     const outputVolume = useStateFromStores([MediaEngineStore], () => MediaEngineStore.getOutputVolume());
@@ -120,9 +131,7 @@ export function ControlCenter({ position, music, activity }: { position: string;
                     <Tile label="Sound" name={selfDeaf ? "Undeafen" : "Deafen"} active={selfDeaf} color="#d93a30" onClick={() => AudioActions.toggleSelfDeaf()}>
                         {selfDeaf ? <DeafIcon /> : <HeadphonesIcon />}
                     </Tile>
-                    <Tile label="Focus" name="Do Not Disturb" active={status === "dnd"} color="#5e5ce6" onClick={() => StatusSetting.updateSetting(status === "dnd" ? "online" : "dnd")}>
-                        <MoonIcon />
-                    </Tile>
+                    <FocusTile />
                     <Tile label="Streamer" name="Streamer mode" active={streamerMode} color="#7a4fd6" onClick={() => FluxDispatcher.dispatch({ type: "STREAMER_MODE_UPDATE", key: "enabled", value: !streamerMode })}>
                         <EyeOffIcon />
                     </Tile>
@@ -142,7 +151,7 @@ export function ControlCenter({ position, music, activity }: { position: string;
                 </div>
 
                 <VolumeSlider label="Microphone volume" icon={<MicIcon size={16} />} value={inputVolume} max={100} onChange={v => AudioActions.setInputVolume(v)} />
-                <VolumeSlider label="Output volume" icon={<SpeakerIcon size={16} />} value={outputVolume} max={200} onChange={v => AudioActions.setOutputVolume(v)} />
+                <VolumeSlider label="Output volume" icon={<SpeakerIcon size={16} />} value={toSlider(outputVolume)} max={200} onChange={v => AudioActions.setOutputVolume(fromSlider(v))} />
 
                 {music && (
                     <div className="vc-island-cc-row">
@@ -158,7 +167,7 @@ export function ControlCenter({ position, music, activity }: { position: string;
                     </div>
                 )}
 
-                {activity && ActivityIcon && (
+                {activity && ActivityIcon && activity.id !== "sleep" && (
                     <div className="vc-island-cc-row">
                         <span className="vc-island-icon"><ActivityIcon size={16} /></span>
                         <span className="vc-island-titles"><strong>{activity.title}</strong></span>
@@ -166,6 +175,8 @@ export function ControlCenter({ position, music, activity }: { position: string;
                         {activity.action && <button type="button" className="vc-island-cc-action" onClick={activity.action.run}>{activity.action.label}</button>}
                     </div>
                 )}
+
+                {isPluginEnabled("SleepTimer") && <SleepRow />}
 
                 <ThemeSwatches />
             </div>

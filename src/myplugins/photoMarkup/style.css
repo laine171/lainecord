@@ -1,0 +1,154 @@
+.vc-mark {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    display: flex;
+    flex-direction: column;
+    background: rgb(10 9 14 / 0.94);
+    backdrop-filter: blur(40px);
+    color: #fff;
+    font-family: var(--font-primary);
+    -webkit-app-region: no-drag;
+}
+
+.vc-mark header {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    padding: 44px 24px 12px;
+}
+
+.vc-mark header button {
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+    font: 600 14px/20px var(--font-primary);
+    cursor: pointer;
+}
+
+.vc-mark header button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.vc-mark header .vc-mark-done {
+    margin-inline-start: auto;
+    background: color-mix(in srgb, var(--brand-500) 76%, black);
+}
+
+.vc-mark-stage {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 0;
+    padding: 0 24px;
+    container-type: size;
+}
+
+.vc-mark-frame {
+    position: relative;
+    width: min(100cqw, 100cqh * var(--ratio));
+    max-height: 100cqh;
+}
+
+.vc-mark-frame canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.vc-mark-frame canvas[data-tool="text"] {
+    cursor: text;
+}
+
+.vc-mark-crop {
+    position: absolute;
+    box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.5);
+    outline: 2px solid #fff;
+    clip-path: none;
+    pointer-events: none;
+}
+
+.vc-mark-frame:has(.vc-mark-crop) {
+    overflow: hidden;
+}
+
+.vc-mark-frame textarea {
+    position: absolute;
+    min-width: 160px;
+    padding: 4px 8px;
+    border: 2px dashed rgb(255 255 255 / 0.8);
+    border-radius: 10px;
+    outline: none;
+    background: rgb(0 0 0 / 0.45);
+    font:
+        700 22px/28px "Segoe UI Variable",
+        "Segoe UI",
+        sans-serif;
+    field-sizing: content;
+    resize: none;
+}
+
+.vc-mark footer {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px 24px 24px;
+}
+
+.vc-mark footer > div {
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 0.1);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+
+.vc-mark footer button {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+}
+
+.vc-mark footer button[aria-pressed="true"] {
+    background: #fff;
+    color: #15131d;
+}
+
+.vc-mark footer i {
+    border-radius: 50%;
+    background: currentcolor;
+}
+
+.vc-mark footer .vc-mark-color {
+    width: 30px;
+    height: 30px;
+    margin: 4px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+
+.vc-mark footer .vc-mark-color[aria-pressed="true"] {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.vc-mark button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}

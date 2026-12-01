@@ -118,5 +118,6 @@ export const ICONS: Record<IconName, ComponentType<Props>> = {
     headphones: HeadphonesIcon,
     deaf: DeafIcon,
     palette: PaletteIcon,
-    copy: CopyIcon
+    copy: CopyIcon,
+    moon: MoonIcon
 };

@@ -1,0 +1,44 @@
+.vc-bday-months,
+.vc-bday-days {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+}
+
+.vc-bday-days {
+    grid-template-columns: repeat(8, 1fr);
+    padding: 12px;
+    border-radius: 22px;
+    background: rgb(var(--vc-sheet-ink) / 0.07);
+}
+
+.vc-bday-months button,
+.vc-bday-days button {
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(var(--vc-sheet-ink) / 0.1);
+    color: inherit;
+    font: 600 14px/20px var(--font-primary);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.vc-bday-days button {
+    height: 34px;
+    background: none;
+    font-weight: 500;
+}
+
+.vc-bday-months button:hover,
+.vc-bday-days button:hover {
+    background: rgb(var(--vc-sheet-ink) / 0.18);
+}
+
+.vc-bday-months button[aria-checked="true"],
+.vc-bday-days button[aria-checked="true"] {
+    background: color-mix(in srgb, var(--brand-500) 72%, black);
+    color: #fff;
+}

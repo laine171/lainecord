@@ -28,7 +28,7 @@ import { classes } from "@utils/misc";
 import { Updatable } from "./Components";
 
 function Updater() {
-    const settings = useSettings(["autoUpdate", "autoUpdateNotification"]);
+    const settings = useSettings(["autoUpdate", "autoUpdateNotification", "betaUpdates"]);
 
     return (
         <SettingsTab>
@@ -45,6 +45,13 @@ function Updater() {
                     value={settings.autoUpdateNotification}
                     onChange={(v: boolean) => settings.autoUpdateNotification = v}
                     disabled={!settings.autoUpdate}
+                    hideBorder
+                />
+                <FormSwitch
+                    title="Get beta updates"
+                    description="New versions arrive before everyone else gets them, and may have more bugs. If you turn this off, you stay on your version until a newer regular one is out"
+                    value={settings.betaUpdates}
+                    onChange={(v: boolean) => settings.betaUpdates = v}
                     hideBorder
                 />
             </div>

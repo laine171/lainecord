@@ -123,7 +123,7 @@ function List() {
     );
 }
 
-const openList = () => openSheet("Reminders", `They appear while ${CLIENT_NAME} is open. Missed ones show up when you start it.`, () => <List />);
+export const openList = () => openSheet("Reminders", `They appear while ${CLIENT_NAME} is open. Missed ones show up when you start it.`, () => <List />);
 
 const messageMenu: NavContextMenuPatchCallback = (children, { message }: { message?: Message; }) => {
     if (!message?.id || (message as any).state === "SENDING") return;

@@ -5,7 +5,6 @@
  */
 
 import { isPluginEnabled } from "@api/PluginManager";
-import { sendMessage } from "@utils/discord";
 import { useTimer } from "@utils/react";
 import type { Channel, FluxStore } from "@vencord/discord-types";
 import { findByCodeLazy, findStoreLazy } from "@webpack";
@@ -18,6 +17,7 @@ import { ControlCenter } from "./ControlCenter";
 import { CloseIcon, ExpandIcon, ICONS, NextSolid, PauseSolid, PlaySolid, PrevSolid, SendIcon, SlidersIcon } from "./icons";
 import { LockScreen } from "./LockScreen";
 import { Avatar, Countdown, Expandable, formatTime, IconButton, Shell, Waveform } from "./parts";
+import { sendReply } from "./reply";
 import { SpotifyStore } from "./SpotifyStore";
 import { Activity, Banner, dismissBanner, updateIsland, useIsland } from "./store";
 
@@ -196,7 +196,7 @@ function MessageBanner({ banner, more, position }: { banner: Banner; more: numbe
                         e.preventDefault();
                         const content = reply.trim();
                         if (!content) return;
-                        sendMessage(banner.channelId, { content });
+                        sendReply(banner.channelId, content);
                         dismiss();
                     }}
                 >

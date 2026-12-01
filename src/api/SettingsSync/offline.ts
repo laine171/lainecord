@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { getPictures, isId, MAX_PICTURES, replacePictures } from "@api/ChatWallpapers";
 import * as DataStore from "@api/DataStore";
 import { getWallpaperBlob, setWallpaper } from "@api/GlassThemes/wallpaper";
 import { PlainSettings } from "@api/Settings";
@@ -36,7 +37,7 @@ function isSafeObject(obj: any) {
     return true;
 }
 
-const MAX_SIZE = 40 * 1024 * 1024;
+const MAX_SIZE = 120 * 1024 * 1024;
 const UNDO_KEY = "Backup_beforeRestore";
 
 const toDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
@@ -51,6 +52,16 @@ function readWallpaper(value: unknown): File | null {
     if (!match) return null;
     const bytes = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
     return new File([bytes], "wallpaper", { type: match[1] });
+}
+
+function readPictures(value: unknown) {
+    const pictures: [string, Blob][] = [];
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return pictures;
+    for (const [id, data] of Object.entries(value).slice(0, MAX_PICTURES)) {
+        const file = isId(id) && readWallpaper(data);
+        if (file) pictures.push([id, file]);
+    }
+    return pictures;
 }
 
 export async function importSettings(data: string, keepUndo = true) {
@@ -69,10 +80,12 @@ export async function importSettings(data: string, keepUndo = true) {
     if (!isSafeObject(parsed)) throw new Error("This backup isn't safe to use.");
 
     const wallpaper = readWallpaper(parsed.wallpaper);
+    const pictures = readPictures(parsed.chatWallpapers);
     const before = keepUndo ? await exportSettings({ minify: true }) : null;
 
     // First the wallpaper, because it also changes a setting
     await setWallpaper(wallpaper);
+    await replacePictures(pictures);
     if (isObject(parsed.settings.glassTheme)) parsed.settings.glassTheme.wallpaper = !!wallpaper;
 
     // Somebody may be streaming right now
@@ -90,11 +103,15 @@ export async function exportSettings({ minify }: { minify?: boolean; } = {}) {
     const settings = VencordNative.settings.get();
     const quickCss = await VencordNative.quickCss.get();
     const blob = settings.glassTheme?.wallpaper ? await getWallpaperBlob() : null;
+    const chatWallpapers: Record<string, string> = {};
+    for (const [id, picture] of await getPictures(settings.plugins?.ChatWallpapers?.chats as any)) chatWallpapers[id] = await toDataUrl(picture);
+
     return JSON.stringify({
         version: CLIENT_VERSION,
         settings,
         quickCss,
-        wallpaper: blob ? await toDataUrl(blob) : undefined
+        wallpaper: blob ? await toDataUrl(blob) : undefined,
+        chatWallpapers: Object.keys(chatWallpapers).length ? chatWallpapers : undefined
     }, null, minify ? undefined : 4);
 }
 

@@ -48,6 +48,17 @@ To release, create a GitHub release with the tag `v` + version, and attach every
 Updates are signed with `C:\Dev\lainecord-keys\update-key.pem`. Never publish that file, and keep a copy of it:
 without it, installed copies can't be updated any more.
 
+## Beta updates
+
+People can turn on "Get beta updates" under Updater. They read `update.json` from the release tagged `beta`, everybody
+else reads it from the latest regular release. The files themselves always come from the release of their version.
+
+1. Publish the version as usual, but as a pre-release: `gh release create v1.7.0 --prerelease ...`
+2. Put its `update.json` and `update.json.sig` into the release tagged `beta`, replacing the old ones. That release must
+   be a pre-release too.
+3. When it is fine, make it the latest: `gh release edit v1.7.0 --prerelease=false --latest`. Nothing is built again.
+4. When it isn't, fix it as 1.7.1. A version number is never used twice.
+
 ## When something breaks
 
 - An update that doesn't start twice in a row is undone, and not installed again.

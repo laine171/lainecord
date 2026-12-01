@@ -19,6 +19,8 @@ import { DATA_DIR } from "./utils/constants";
 
 export interface BootInfo {
     safeMode: boolean;
+    /** Of the part that only changes when the whole app restarts */
+    version?: string;
     /** The update that was undone because it didn't start */
     undone?: string;
 }
@@ -100,7 +102,8 @@ export function initSafety() {
 
     const info: BootInfo = {
         safeMode: !!state.forceSafe || state.failed >= FAILS_BEFORE_SAFE_MODE,
-        undone: state.undone
+        undone: state.undone,
+        version: CLIENT_VERSION
     };
     // Safe mode lasts for one start. A start that fails even there keeps it on
     writeBootState({ ...state, failed: state.failed + 1, forceSafe: undefined, undone: undefined });

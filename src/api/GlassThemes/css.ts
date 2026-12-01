@@ -16,6 +16,7 @@ export interface ThemeOptions {
     blur: number;
     trafficLights: boolean;
     wallpaperUrl: string | null;
+    live?: boolean;
 }
 
 export const isColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
@@ -261,6 +262,30 @@ const floatingCss = `
     }
 `;
 
+// Only moves layers around, which costs next to nothing compared to redrawing them
+const liveCss = ({ glows: [a, b, c] }: Preset) => `
+    body::before, body::after {
+        position: fixed;
+        inset: -35%;
+        z-index: -1;
+        content: "";
+        pointer-events: none;
+        will-change: transform;
+    }
+    body::before {
+        background: radial-gradient(38% 38% at 30% 32%, ${a}d0, transparent 70%), radial-gradient(30% 34% at 72% 70%, ${c}a0, transparent 70%);
+        animation: vc-live-a 34s ease-in-out infinite alternate;
+    }
+    body::after {
+        background: radial-gradient(32% 32% at 66% 30%, ${b}b0, transparent 70%), radial-gradient(26% 30% at 28% 74%, ${a}80, transparent 70%);
+        animation: vc-live-b 46s ease-in-out infinite alternate;
+    }
+    html.vc-away body::before, html.vc-away body::after { animation-play-state: paused; }
+    @keyframes vc-live-a { from { transform: rotate(0deg) translate(-4%, -3%); } to { transform: rotate(70deg) translate(6%, 5%) scale(1.12); } }
+    @keyframes vc-live-b { from { transform: rotate(10deg) translate(5%, 4%) scale(1.1); } to { transform: rotate(-80deg) translate(-6%, -4%); } }
+    @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }
+`;
+
 const trafficLightsCss = `
     [class*="winButtons_"] > [class*="winButton_"] {
         width: 22px !important;
@@ -279,6 +304,7 @@ export function buildThemeCss(options: ThemeOptions) {
         accentCss(options.accent),
         options.glass && glassCss(options),
         options.glass && options.floating && floatingCss,
+        options.glass && options.live && !options.seeThrough && !options.wallpaperUrl && liveCss(options.preset),
         options.trafficLights && trafficLightsCss
     ].filter(Boolean).join("\n");
 }

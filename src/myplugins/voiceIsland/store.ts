@@ -6,7 +6,7 @@
 
 import { useEffect, useReducer } from "@webpack/common";
 
-export type IconName = "timer" | "upload" | "screen" | "mic" | "micOff" | "headphones" | "deaf" | "palette" | "copy";
+export type IconName = "timer" | "upload" | "screen" | "mic" | "micOff" | "headphones" | "deaf" | "palette" | "copy" | "moon";
 
 export interface Activity {
     id: string;

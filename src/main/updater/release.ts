@@ -5,10 +5,11 @@
  */
 
 import { readBootState, writeBootState } from "@main/safety";
+import { RendererSettings } from "@main/settings";
 import { fetchBuffer } from "@main/utils/http";
 import { CLIENT_VERSION, UPDATE_KEY } from "@shared/branding";
 import { createHash, createPublicKey, verify } from "crypto";
-import { existsSync, renameSync, rmSync, writeFileSync } from "original-fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "original-fs";
 import { join } from "path";
 
 import gitRemote from "~git-remote";
@@ -36,11 +37,21 @@ const signal = () => AbortSignal.timeout(60_000);
 let manifest: Manifest | null = null;
 let downloads: [name: string, content: Buffer][] = [];
 let installed = CLIENT_VERSION;
+let isBeta = false;
 
 function isNewer(a: string, b: string) {
     const [x, y] = [a, b].map(v => v.split(".").map(Number));
     for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
     return false;
+}
+
+/** The files may be newer than what is running, if the installer was used since */
+function getInstalledVersion() {
+    try {
+        const onDisk = /version:\s*"(\d+\.\d+\.\d+)",\s*repo:/.exec(readFileSync(join(__dirname, "patcher.js"), "utf-8"))?.[1];
+        if (onDisk && isNewer(onDisk, installed)) return onDisk;
+    } catch { }
+    return installed;
 }
 
 function parseManifest(content: Buffer, signature: Buffer): Manifest {
@@ -55,14 +66,28 @@ function parseManifest(content: Buffer, signature: Buffer): Manifest {
     return data;
 }
 
-async function check() {
-    const base = `${REPO}/releases/latest/download`;
+async function fetchManifest(base: string) {
     const [content, signature] = await Promise.all([
         fetchBuffer(`${base}/update.json`, { signal: signal() }),
         fetchBuffer(`${base}/update.json.sig`, { signal: signal() })
     ]);
-    const latest = parseManifest(content, signature);
-    const wanted = isNewer(latest.version, installed) && readBootState().skip !== latest.version;
+    return parseManifest(content, signature);
+}
+
+async function check() {
+    let latest = await fetchManifest(`${REPO}/releases/latest/download`);
+    isBeta = false;
+
+    if (RendererSettings.store.betaUpdates) {
+        // There is often no beta, and that must not get in the way of regular updates
+        const beta = await fetchManifest(`${REPO}/releases/download/beta`).catch(() => null);
+        if (beta && isNewer(beta.version, latest.version) && readBootState().skip !== beta.version) {
+            latest = beta;
+            isBeta = true;
+        }
+    }
+
+    const wanted = isNewer(latest.version, getInstalledVersion()) && readBootState().skip !== latest.version;
     return manifest = wanted ? latest : null;
 }
 
@@ -73,7 +98,7 @@ const ReleaseUpdater: Updater = {
         const latest = await check();
         if (!latest) return [];
         const notes = latest.notes.length ? latest.notes : ["Fixes and improvements"];
-        return notes.map(message => ({ hash: latest.version, author: "", message }));
+        return notes.map(message => ({ hash: latest.version, author: isBeta ? "beta" : "", message }));
     },
 
     async fetchUpdate() {

@@ -13,11 +13,15 @@ import type { ReactNode } from "react";
 interface SheetProps {
     title: string;
     subtitle?: string;
+    /** Extra class. Leaves the header out */
+    bare?: string;
+    /** Extra class. Keeps the header */
+    className?: string;
     onClose(): void;
     children: ReactNode;
 }
 
-function Sheet({ title, subtitle, onClose, children }: SheetProps) {
+function Sheet({ title, subtitle, bare, className, onClose, children }: SheetProps) {
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -50,8 +54,8 @@ function Sheet({ title, subtitle, onClose, children }: SheetProps) {
 
     return (
         <div className="vc-overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-            <div ref={ref} className="vc-sheet" role="dialog" aria-modal aria-label={title} tabIndex={-1}>
-                <header>
+            <div ref={ref} className={["vc-sheet", bare, className].filter(Boolean).join(" ")} role="dialog" aria-modal aria-label={title} tabIndex={-1}>
+                {!bare && <header>
                     <div>
                         <h2>{title}</h2>
                         {subtitle && <p>{subtitle}</p>}
@@ -59,7 +63,7 @@ function Sheet({ title, subtitle, onClose, children }: SheetProps) {
                     <button type="button" className="vc-sheet-close" aria-label="Close" onClick={onClose}>
                         <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5L5 19" /></svg>
                     </button>
-                </header>
+                </header>}
                 <div className="vc-sheet-body">{children}</div>
             </div>
         </div>
@@ -69,7 +73,7 @@ function Sheet({ title, subtitle, onClose, children }: SheetProps) {
 let close: (() => void) | null = null;
 
 /** Opens a glass window on top of everything. Replaces the one that is open */
-export function openSheet(title: string, subtitle: string | undefined, render: (close: () => void) => ReactNode) {
+export function openSheet(title: string, subtitle: string | undefined, render: (close: () => void) => ReactNode, bare?: string, className?: string) {
     close?.();
 
     const container = document.createElement("div");
@@ -85,7 +89,7 @@ export function openSheet(title: string, subtitle: string | undefined, render: (
     };
     root.render(
         <ErrorBoundary noop onError={closeThis}>
-            <Sheet title={title} subtitle={subtitle} onClose={closeThis}>{render(closeThis)}</Sheet>
+            <Sheet title={title} subtitle={subtitle} bare={bare} className={className} onClose={closeThis}>{render(closeThis)}</Sheet>
         </ErrorBoundary>
     );
 }

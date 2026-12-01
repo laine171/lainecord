@@ -7,13 +7,14 @@
 import { app, BrowserWindow, IpcMainInvokeEvent, screen } from "electron";
 import pageHtml from "file://page.html?minify";
 
-export type Result = "click" | "close";
+export type Result = "click" | "close" | { reply: string; };
 export type Corner = "top-right" | "top-center" | "bottom-right";
 
 export interface NotificationOptions {
     id: string;
     title: string;
     body: string;
+    canReply: boolean;
     icon?: string;
     accent: string;
     light: boolean;
@@ -31,10 +32,14 @@ interface Pending {
 const MAX_CARDS = 3;
 const WIDTH = 400;
 const CARD_HEIGHT = 92;
+const REPLY_HEIGHT = 46;
 const PADDING = 12;
+const MAX_REPLY = 2000;
 const ACTION_PREFIX = "lainecord-notification://";
 
 const pending = new Map<string, Pending>();
+/** The card that is being typed in. It stays until that is over */
+let replying: string | null = null;
 let win: BrowserWindow | null = null;
 let ready: Promise<void> | null = null;
 let nextKey = 0;
@@ -51,6 +56,7 @@ function sanitize(o: NotificationOptions): NotificationOptions {
         id: String(o.id).replace(/[^\w-]/g, "").slice(0, 64),
         title: String(o.title ?? "").slice(0, 120),
         body: String(o.body ?? "").slice(0, 400),
+        canReply: !!o.canReply,
         icon: isAllowedIcon(o.icon) ? o.icon : undefined,
         accent: /^#[0-9a-f]{6}$/i.test(o.accent) ? o.accent : "#7c5cff",
         light: !!o.light,
@@ -64,6 +70,7 @@ function finish(key: string, result: Result) {
     const entry = pending.get(key);
     if (!entry) return;
     pending.delete(key);
+    if (replying === key) stopReplying();
     entry.resolve(result);
 
     if (result === "click") {
@@ -76,11 +83,44 @@ function finish(key: string, result: Result) {
     }
 }
 
+/** The window can only be typed in while there is something to type, so it never gets in the way otherwise */
+function startReplying(key: string) {
+    if (!win || !pending.get(key)?.options.canReply) return;
+    replying = key;
+    win.setFocusable(true);
+    win.setSkipTaskbar(true);
+    if (!process.env.LAINECORD_TEST) win.focus();
+}
+
+function stopReplying() {
+    replying = null;
+    if (!win || win.isDestroyed()) return;
+    win.blur();
+    win.setFocusable(false);
+}
+
 function destroyWindow() {
     const old = win;
+    replying = null;
     // Cleared first, so that the closed event of an old window can't affect a new one
     win = ready = null;
     old?.destroy();
+}
+
+function decodeReply(text = "") {
+    try {
+        return decodeURIComponent(text).trim().slice(0, MAX_REPLY);
+    } catch {
+        return "";
+    }
+}
+
+/** The newest ones, plus the one that is being typed in */
+function getVisible() {
+    const keys = [...pending.keys()];
+    const newest = keys.slice(-MAX_CARDS);
+    if (!replying || newest.includes(replying) || !pending.has(replying)) return newest;
+    return [replying, ...newest.slice(1)];
 }
 
 function createWindow() {
@@ -118,9 +158,15 @@ function createWindow() {
     webContents.on("will-navigate", (event, url) => {
         event.preventDefault();
         if (!url.startsWith(ACTION_PREFIX)) return;
-        const [action, id] = url.slice(ACTION_PREFIX.length).split("/");
-        if (action !== "click" && action !== "close") return;
-        finish(id, action);
+        const [action, id, text] = url.slice(ACTION_PREFIX.length).split("/");
+        if (action === "click" || action === "close") finish(id, action);
+        else if (action === "open") startReplying(id);
+        else if (action === "cancel" && replying === id) stopReplying();
+        else if (action === "reply" && pending.get(id)?.options.canReply) {
+            const reply = decodeReply(text);
+            if (!reply) return;
+            finish(id, { reply });
+        } else return;
         update().catch(() => { });
     });
 
@@ -136,7 +182,7 @@ function createWindow() {
 function position(cards: number, corner: Corner) {
     if (!win) return;
     const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const height = cards * CARD_HEIGHT + PADDING * 2;
+    const height = cards * CARD_HEIGHT + PADDING * 2 + (replying ? REPLY_HEIGHT : 0);
     win.setBounds({
         width: WIDTH,
         height,
@@ -157,14 +203,14 @@ async function applyUpdate() {
     await ready;
     if (current.isDestroyed() || win !== current) return;
 
-    const cards = [...pending].slice(-MAX_CARDS).map(([key, e]) => ({ ...e.options, id: key }));
+    const cards = getVisible().map(key => ({ ...pending.get(key)!.options, id: key }));
     const latest = cards.at(-1);
     if (!latest) return;
 
     position(cards.length, latest.corner);
     current.setContentProtection(latest.hideFromCapture);
     await current.webContents.executeJavaScript(`render(${JSON.stringify(cards)}); void 0`);
-    if (!current.isDestroyed() && pending.size && !process.env.LAINECORD_TEST) current.showInactive();
+    if (!current.isDestroyed() && pending.size && !current.isVisible() && !process.env.LAINECORD_TEST) current.showInactive();
 }
 
 // One at a time, because opening and closing the window takes a moment
@@ -184,7 +230,8 @@ export function show(event: IpcMainInvokeEvent, unsafeOptions: NotificationOptio
         pending.set(key, { options, sender: event.sender, resolve });
 
         // Older ones that no longer fit are done
-        for (const old of [...pending.keys()].slice(0, -MAX_CARDS)) finish(old, "close");
+        const visible = getVisible();
+        for (const old of [...pending.keys()]) if (!visible.includes(old)) finish(old, "close");
 
         update().catch(error => {
             pending.delete(key);
@@ -195,7 +242,7 @@ export function show(event: IpcMainInvokeEvent, unsafeOptions: NotificationOptio
 
 function closeById(id: string) {
     for (const [key, entry] of [...pending])
-        if (entry.options.id === id) finish(key, "close");
+        if (entry.options.id === id && key !== replying) finish(key, "close");
 }
 
 export function dismiss(_: IpcMainInvokeEvent, id: string) {

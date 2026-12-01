@@ -39,7 +39,7 @@ export function findUnread(): string | null {
     return null;
 }
 
-function jump() {
+export function jump() {
     const id = findUnread();
     if (id) ChannelRouter.transitionToChannel(id);
     else showToast({ text: "You're all caught up", variant: "success" });

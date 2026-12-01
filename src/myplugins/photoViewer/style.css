@@ -52,8 +52,12 @@
     gap: 4px;
     padding: 5px;
     border-radius: 999px;
-    background: linear-gradient(170deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)), rgb(20 18 28 / 0.6);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 8px 24px rgb(0 0 0 / 0.35);
+    background:
+        linear-gradient(170deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)),
+        rgb(20 18 28 / 0.6);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.22),
+        0 8px 24px rgb(0 0 0 / 0.35);
 }
 
 .vc-photo-bar {
@@ -91,7 +95,9 @@
     top: calc(50% - 22px);
     width: 44px;
     height: 44px;
-    background: linear-gradient(170deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)), rgb(20 18 28 / 0.6);
+    background:
+        linear-gradient(170deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.06)),
+        rgb(20 18 28 / 0.6);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 
@@ -148,7 +154,9 @@
 }
 
 @keyframes vc-photo-in {
-    from { opacity: 0; }
+    from {
+        opacity: 0;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
