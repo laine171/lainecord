@@ -1,0 +1,13 @@
+{
+    "name": "Lainecord",
+    "tagline": "A custom Discord client with built in liquid glass themes.",
+    "accent": "#7c5cff",
+    "version": "1.1.0",
+    "repo": "laine171/lainecord",
+    "updateKey": "MCowBQYDK2VwAyEAPZlkdv1fcQKZIedvNlx4mcmzIZNyfPIusRjencBhinA=",
+    "author": "Lainecord",
+    "owner": {
+        "id": "618406959279898624",
+        "badge": "Verified Client Owner"
+    }
+}

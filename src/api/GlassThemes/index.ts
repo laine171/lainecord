@@ -1,0 +1,63 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import { Settings, SettingsStore } from "@api/Settings";
+import { managedStyleRootNode } from "@api/Styles";
+import { createAndAppendStyle } from "@utils/css";
+
+import { buildCleanCss } from "./clean";
+import { buildThemeCss, isColor } from "./css";
+import { buildIosCss } from "./ios";
+import { getPreset } from "./presets";
+import { isNight, msUntilSwitch } from "./schedule";
+import { getWallpaperUrl, loadWallpaper } from "./wallpaper";
+
+let style: HTMLStyleElement | undefined;
+let scheduleTimer: ReturnType<typeof setTimeout> | undefined;
+
+function applyGlassTheme() {
+    style ??= createAndAppendStyle("vc-glass-theme", managedStyleRootNode);
+
+    clearTimeout(scheduleTimer);
+
+    const { enabled, preset: presetId, customAccent, glass, floating, background, tint, blur, trafficLights, controls, motion, appIcons, focusMenus, serverList, panels, schedule, nightPreset } = Settings.glassTheme;
+    const extraCss = buildIosCss({ controls, motion, appIcons, focusMenus, serverList, panels }) + buildCleanCss(Settings.cleanMode);
+    if (!enabled) {
+        style.textContent = extraCss;
+        return;
+    }
+
+    const now = new Date();
+    if (schedule) scheduleTimer = setTimeout(applyGlassTheme, msUntilSwitch(now) + 1000);
+
+    const preset = getPreset(schedule && isNight(now) ? nightPreset : presetId);
+    style.textContent = buildThemeCss({
+        preset,
+        accent: isColor(customAccent) ? customAccent : preset.accent,
+        glass,
+        floating,
+        seeThrough: background === "desktop",
+        tint,
+        blur,
+        trafficLights,
+        wallpaperUrl: getWallpaperUrl()
+    }) + extraCss;
+}
+
+/**
+ * Applies the built in theme and reapplies it whenever its settings change
+ * @param onChange Called after the theme was reapplied
+ */
+export function initGlassTheme(onChange: () => void) {
+    applyGlassTheme();
+    if (Settings.glassTheme.wallpaper) loadWallpaper().then(applyGlassTheme);
+
+    SettingsStore.addGlobalChangeListener((_, path) => {
+        if (!path.startsWith("glassTheme") && !path.startsWith("cleanMode")) return;
+        applyGlassTheme();
+        onChange();
+    });
+}

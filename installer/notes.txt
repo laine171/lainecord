@@ -1,0 +1,4 @@
+Automatic updates
+A welcome screen for new users
+Safe mode when something goes wrong
+Redesigned message bubbles

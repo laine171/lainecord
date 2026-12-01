@@ -1,0 +1,284 @@
+.vc-welcome-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 48px 24px 32px;
+    background:
+        radial-gradient(80% 60% at 0% 0%, color-mix(in srgb, var(--brand-500) 45%, transparent), transparent 70%),
+        radial-gradient(70% 60% at 100% 100%, color-mix(in srgb, var(--brand-500) 30%, transparent), transparent 70%),
+        rgb(12 10 18 / 0.72);
+    backdrop-filter: blur(48px) saturate(1.8);
+    color: #fff;
+    font-family: var(--font-primary);
+    outline: none;
+    animation: vc-welcome-fade 0.5s ease;
+    -webkit-app-region: no-drag;
+}
+
+.vc-welcome-page {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: center;
+    width: min(640px, 100%);
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: none;
+    text-align: center;
+    animation: vc-welcome-in 0.5s cubic-bezier(0.25, 1, 0.4, 1);
+}
+
+.vc-welcome-page h1 {
+    margin: 0;
+    color: #fff;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 42px;
+    letter-spacing: -0.5px;
+}
+
+.vc-welcome-page p {
+    margin: 8px 0 26px;
+    color: rgb(255 255 255 / 0.8);
+    font-size: 16px;
+}
+
+.vc-welcome-hello {
+    padding: 60px 0;
+}
+
+.vc-welcome-hello-word {
+    height: 120px;
+    font-size: 92px;
+    font-weight: 300;
+    line-height: 120px;
+    letter-spacing: -2px;
+    animation: vc-welcome-word 2.2s ease both;
+}
+
+.vc-welcome-page h1.vc-welcome-sub {
+    margin-top: 12px;
+    color: rgb(255 255 255 / 0.85);
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.vc-welcome-themes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    width: 100%;
+    padding: 4px;
+    box-sizing: border-box;
+}
+
+.vc-welcome-theme {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: none;
+    color: #fff;
+    font: 500 13px/18px var(--font-primary);
+    text-align: center;
+    cursor: pointer;
+}
+
+.vc-welcome-theme span {
+    display: block;
+    width: 100%;
+    height: 84px;
+    border-radius: 22px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 6px 18px rgb(0 0 0 / 0.25);
+    transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.4, 1), box-shadow 0.2s ease;
+}
+
+.vc-welcome-theme:hover span {
+    transform: scale(1.03);
+}
+
+.vc-welcome-theme[aria-checked="true"] span {
+    box-shadow: 0 0 0 3px #fff, 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.vc-welcome-features {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 26px;
+    background: linear-gradient(170deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.06));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+.vc-welcome-feature {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 20px;
+    text-align: left;
+}
+
+.vc-welcome-feature + .vc-welcome-feature {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+.vc-welcome-feature svg {
+    flex: none;
+}
+
+.vc-welcome-feature > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.vc-welcome-feature b {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.vc-welcome-feature div > span {
+    color: rgb(255 255 255 / 0.78);
+    font-size: 14px;
+}
+
+.vc-welcome-switch {
+    flex: none;
+    width: 52px;
+    height: 32px;
+    padding: 2px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.25);
+    cursor: pointer;
+    transition: background 0.25s ease;
+}
+
+.vc-welcome-switch span {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+    transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+
+.vc-welcome-switch.vc-welcome-on {
+    background: #2fb552;
+}
+
+.vc-welcome-switch.vc-welcome-on span {
+    transform: translateX(20px);
+}
+
+.vc-welcome-footer {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.vc-welcome-next {
+    min-width: 280px;
+    padding: 15px 30px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: #15121c;
+    font: 600 16px/22px var(--font-primary);
+    cursor: pointer;
+    transition: transform 0.25s cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+
+.vc-welcome-next:active {
+    transform: scale(0.97);
+}
+
+.vc-welcome-dots {
+    display: flex;
+    gap: 7px;
+}
+
+.vc-welcome-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.35);
+    transition: width 0.3s ease, background 0.3s ease;
+}
+
+.vc-welcome-current {
+    width: 20px;
+    background: #fff;
+}
+
+.vc-welcome-skip {
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: rgb(255 255 255 / 0.85);
+    font: 500 14px/20px var(--font-primary);
+    cursor: pointer;
+}
+
+.vc-welcome-skip:hover {
+    background: rgb(255 255 255 / 0.12);
+}
+
+.vc-welcome-screen button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+.vc-welcome-again {
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--brand-500);
+    color: #fff;
+    font: 600 14px/18px var(--font-primary);
+    cursor: pointer;
+}
+
+@keyframes vc-welcome-fade {
+    from { opacity: 0; }
+}
+
+@keyframes vc-welcome-in {
+    from { opacity: 0; transform: translateX(40px); }
+}
+
+@keyframes vc-welcome-word {
+    0% { opacity: 0; filter: blur(10px); transform: translateY(8px); }
+    20%, 80% { opacity: 1; filter: none; transform: none; }
+    100% { opacity: 0; filter: blur(10px); transform: translateY(-8px); }
+}
+
+@media (max-width: 620px) {
+    .vc-welcome-themes {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-welcome-screen,
+    .vc-welcome-page,
+    .vc-welcome-hello-word {
+        animation: none;
+    }
+}

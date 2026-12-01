@@ -1,0 +1,233 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import { getGlows, Preset } from "./presets";
+
+export interface ThemeOptions {
+    preset: Preset;
+    accent: string;
+    glass: boolean;
+    floating: boolean;
+    seeThrough: boolean;
+    tint: number;
+    blur: number;
+    trafficLights: boolean;
+    wallpaperUrl: string | null;
+}
+
+export const isColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
+
+function hexToHsl(hex: string) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    const l = (max + min) / 2;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+
+    let h = 0;
+    if (d !== 0) {
+        if (max === r) h = ((g - b) / d + 6) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+    }
+    return { h: h * 60, s: s * 100, l: l * 100 };
+}
+
+// Discord's blurple scale as [step, saturation, lightness]. Steps in between are interpolated
+const BLURPLE_STOPS = [
+    [1, 100, 95.1],
+    [10, 100, 89],
+    [26, 100, 79],
+    [38, 90.4, 71.4],
+    [50, 85.6, 64.7],
+    [60, 46.7, 50],
+    [65, 47.5, 43.3],
+    [75, 50.9, 31.2],
+    [100, 50.9, 0]
+];
+
+function blurpleStep(step: number) {
+    const i = BLURPLE_STOPS.findIndex(([n]) => n >= step);
+    const [n2, s2, l2] = BLURPLE_STOPS[i];
+    if (n2 === step) return { s: s2, l: l2 };
+
+    const [n1, s1, l1] = BLURPLE_STOPS[i - 1];
+    const t = (step - n1) / (n2 - n1);
+    return { s: s1 + (s2 - s1) * t, l: l1 + (l2 - l1) * t };
+}
+
+function accentCss(accent: string) {
+    const { h, s, l } = hexToHsl(accent);
+    const hsl = (sat: number, light: number) => `${h.toFixed(1)} ${sat.toFixed(1)}% ${light.toFixed(1)}%`;
+    const vars = [] as string[];
+
+    for (let n = 1; n <= 100; n++) {
+        const ref = blurpleStep(n);
+        const weight = 1 - Math.abs(n - 50) / 50;
+        const sat = Math.min(100, s * ref.s / 85.6);
+        const light = Math.min(100, Math.max(0, ref.l + (l - 64.7) * weight));
+        vars.push(`--blurple-${n}-hsl: ${hsl(sat, light)} !important;`);
+    }
+    for (const n of [1, ...Array.from({ length: 24 }, (_, i) => (i + 1) * 4)])
+        vars.push(`--opacity-blurple-${n}-hsl: ${hsl(s, l)} !important;`);
+
+    return `
+        :root, .visual-refresh, .theme-dark, .theme-light { ${vars.join(" ")} }
+        .theme-dark { --text-link: var(--blurple-29) !important; }
+        .theme-light { --text-link: var(--blurple-53) !important; }
+        ::selection { background: color-mix(in srgb, ${accent} 60%, transparent); }
+    `;
+}
+
+function glassCss({ preset, seeThrough, tint, blur, wallpaperUrl }: ThemeOptions) {
+    const themes = ":root, .theme-dark, .theme-darker, .theme-midnight, .theme-light";
+    // Only names that are unique to popups. Generic ones like root_ are also used by small pieces inside of them
+    const popups = ["menu_", "submenu_", "emojiPicker_", "quickswitcher_", "tooltipPrimary_"]
+        .map(c => `[class^="${c}"], [class*=" ${c}"]`)
+        .concat('[class*="rootWithShadow_"]', '[class*="focusLock_"] > [class*="root_"]', '[class*="user-profile-popout"]')
+        .join(", ");
+    const alpha = tint / 100;
+    const popupAlpha = Math.min(0.9, 0.4 + alpha / 2);
+    const wallpaper = seeThrough
+        ? "rgb(var(--vc-glass) / 0.15)"
+        : wallpaperUrl
+            ? `linear-gradient(rgb(var(--vc-glass) / 0.25), rgb(var(--vc-glass) / 0.25)), url("${wallpaperUrl}") center / cover, var(--vc-wallpaper)`
+            : `${getGlows(preset)}, var(--vc-wallpaper)`;
+
+    return `
+        :root, .theme-dark {
+            --vc-glass: 16 16 24;
+            --vc-hairline: 255 255 255;
+            --vc-wallpaper: ${preset.dark};
+            --vc-edge:
+                inset 0 1px 0 rgb(255 255 255 / 0.28),
+                inset 1px 0 0 rgb(255 255 255 / 0.1),
+                inset -1px 0 0 rgb(255 255 255 / 0.06),
+                inset 0 -1px 0 rgb(255 255 255 / 0.1);
+            --vc-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 35%, transparent 60%);
+        }
+        .theme-light {
+            --vc-glass: 250 250 255;
+            --vc-hairline: 0 0 0;
+            --vc-wallpaper: ${preset.light};
+            --vc-edge:
+                inset 0 1px 0 rgb(255 255 255 / 0.95),
+                inset 1px 0 0 rgb(255 255 255 / 0.6),
+                inset -1px 0 0 rgb(255 255 255 / 0.5),
+                inset 0 -1px 0 rgb(0 0 0 / 0.06);
+            --vc-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.1) 40%, transparent 65%);
+        }
+
+        ${themes} {
+            --background-base-lowest: transparent !important;
+            --app-frame-background: transparent !important;
+            --background-base-lower: rgb(var(--vc-glass) / ${alpha}) !important;
+            --background-base-low: rgb(var(--vc-glass) / ${alpha}) !important;
+            --background-surface-high: rgb(var(--vc-glass) / 0.93) !important;
+            --background-surface-higher: rgb(var(--vc-glass) / 0.94) !important;
+            --background-surface-highest: rgb(var(--vc-glass) / 0.95) !important;
+            --modal-background: rgb(var(--vc-glass) / 0.95) !important;
+            --card-background-default: rgb(var(--vc-hairline) / 0.06) !important;
+            --chat-background-default: rgb(var(--vc-hairline) / 0.09) !important;
+            --app-frame-border: rgb(var(--vc-hairline) / 0.1) !important;
+            --radius-sm: 14px !important;
+            --radius-md: 20px !important;
+        }
+
+        /* Windows on top need a solid enough backing to stay readable */
+        [class*="layerContainer_"], [class*="layerContainer_"] :is(.theme-dark, .theme-darker, .theme-midnight, .theme-light) {
+            --background-base-lowest: rgb(var(--vc-glass) / 0.55) !important;
+            --background-base-lower: rgb(var(--vc-glass) / 0.55) !important;
+            --background-base-low: rgb(var(--vc-glass) / 0.4) !important;
+        }
+
+        html { background: transparent !important; }
+        body { background: ${wallpaper} !important; }
+        [class*="appMount_"] { background: transparent !important; }
+
+        [class*="layerContainer_"] :is(${popups}) {
+            backdrop-filter: blur(${blur}px) saturate(1.8);
+            /* Only see-through where the blur makes it readable */
+            --background-surface-high: rgb(var(--vc-glass) / ${blur >= 15 ? popupAlpha : 0.93}) !important;
+            --background-surface-higher: rgb(var(--vc-glass) / ${blur >= 15 ? popupAlpha : 0.94}) !important;
+            --modal-background: rgb(var(--vc-glass) / ${blur >= 15 ? Math.min(0.92, popupAlpha + 0.1) : 0.95}) !important;
+        }
+        [class*="layerContainer_"] :is([class^="menu_"], [class*=" menu_"], [class*="rootWithShadow_"]) {
+            box-shadow: var(--vc-edge), 0 18px 50px rgb(0 0 0 / 0.35) !important;
+        }
+        [class*="layerContainer_"] :is([class^="menu_"], [class*=" menu_"]) { border-radius: 18px; }
+        [class*="layerContainer_"] [class*="rootWithShadow_"] { border-radius: 26px !important; }
+
+        /* Account controls at the bottom of the sidebar float above the lists */
+        [class*="sidebar_"] > [class*="panels_"] {
+            border-radius: 20px;
+            border-color: transparent;
+            backdrop-filter: blur(${blur}px) saturate(1.8);
+            box-shadow: var(--vc-edge), 0 8px 24px rgb(0 0 0 / 0.25);
+        }
+
+        /* One sheet of glass for the whole chat instead of stacked tints */
+        [class*="chat_"]:has(> [class*="content_"] [class*="chatContent_"]) {
+            background: var(--vc-sheen), rgb(var(--vc-glass) / ${alpha});
+        }
+        [class*="chat_"] [class*="chatContent_"] { background: transparent; }
+        [class*="membersWrap_"], [class*="members_"] { --custom-channel-members-bg: transparent !important; }
+        [class*="container_"]:has(> [class*="membersWrap_"]) { --custom-channel-members-bg: transparent !important; }
+
+        [class*="channelTextArea_"] {
+            border-radius: 22px;
+            border-color: transparent !important;
+            box-shadow: var(--vc-edge) !important;
+        }
+        [id^="chat-messages-"] > [class*="message_"] { border-radius: 14px; }
+    `;
+}
+
+// Panels give up 8px of their own size for the gap, so the surrounding grid keeps its dimensions
+const floatingCss = `
+    [class*="sidebar_"]:not([data-collapsed="true"]) > [class*="sidebarList_"] {
+        box-sizing: border-box;
+        width: calc(var(--custom-guild-sidebar-width) - var(--custom-guild-list-width) - 8px);
+        margin: 0 8px 8px 0;
+        border: none;
+        border-radius: 22px;
+        background: var(--vc-sheen), var(--background-base-lower);
+        box-shadow: var(--vc-edge);
+    }
+    [class*="base_"] > [class*="content_"] > [class*="page_"] {
+        padding: 0 8px 8px 0;
+        border: none !important;
+    }
+    [class*="base_"] > [class*="content_"] > [class*="page_"] > :is([class*="chat_"], [class*="container_"]) {
+        border: none !important;
+        border-radius: 22px !important;
+        overflow: hidden;
+        box-shadow: var(--vc-edge);
+    }
+`;
+
+const trafficLightsCss = `
+    [class*="winButtons_"] > [class*="winButton_"] {
+        width: 22px !important;
+        background: radial-gradient(circle, var(--vc-light) 0 6px, transparent 6.5px) !important;
+    }
+    [class*="winButtons_"] > [class*="winButton_"]:nth-last-child(3) { --vc-light: #febc2e; }
+    [class*="winButtons_"] > [class*="winButton_"]:nth-last-child(2) { --vc-light: #28c840; }
+    [class*="winButtons_"] > [class*="winButton_"]:last-child { --vc-light: #ff5f57; }
+    [class*="winButtons_"] > [class*="winButton_"] svg { visibility: hidden !important; }
+    [class*="winButtons_"] > [class*="winButton_"]:hover { filter: brightness(1.12) drop-shadow(0 0 5px var(--vc-light)); }
+    [class*="winButtons_"] > [class*="winButton_"]:active { filter: brightness(0.8); }
+`;
+
+export function buildThemeCss(options: ThemeOptions) {
+    return [
+        accentCss(options.accent),
+        options.glass && glassCss(options),
+        options.glass && options.floating && floatingCss,
+        options.trafficLights && trafficLightsCss
+    ].filter(Boolean).join("\n");
+}

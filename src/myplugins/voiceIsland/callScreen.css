@@ -1,0 +1,154 @@
+:root {
+    --custom-base-tile-border-radius: 22px !important;
+}
+
+/* Call screen: an accent glow instead of solid black */
+[class*="callContainer_"] {
+    border: none !important;
+    background:
+        radial-gradient(
+            55% 75% at 50% 38%,
+            color-mix(in srgb, var(--brand-500) 60%, transparent),
+            transparent 75%
+        ),
+        rgb(0 0 0 / 0.14) !important;
+}
+
+[class*="callContainer_"] :is([class^="root_"], [class*=" root_"]) {
+    background: transparent !important;
+}
+
+[class*="callContainer_"] [class*="gradientContainer_"] {
+    opacity: 0.18;
+}
+
+[class*="callContainer_"] [class*="voiceAvatar_"] {
+    box-shadow:
+        0 0 0 3px rgb(255 255 255 / 0.14),
+        0 14px 40px rgb(0 0 0 / 0.45);
+}
+
+[class*="callContainer_"] [class*="tileChild_"] {
+    border-radius: 22px;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.2),
+        0 10px 30px rgb(0 0 0 / 0.3);
+}
+
+[class*="callContainer_"] [class*="overlayTitle_"] {
+    padding-inline: 10px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.5);
+    backdrop-filter: blur(14px);
+}
+
+/* Call screen controls: glass capsules */
+[class*="callContainer_"] [class*="buttonSection_"] {
+    padding: 6px;
+    border: none;
+    border-radius: 999px;
+    background: rgb(20 20 28 / 0.55);
+    backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.2),
+        inset 0 0 0 1px rgb(255 255 255 / 0.07),
+        0 10px 30px rgb(0 0 0 / 0.35);
+}
+
+[class*="callContainer_"] [class*="centerButton_"] {
+    border-radius: 999px !important;
+}
+
+[class*="callContainer_"]
+    [class*="centerButton_"]:not([class*="disconnect_"], [class*="redGlow_"]):hover {
+    background: rgb(255 255 255 / 0.16);
+}
+
+/* Muted reads as a white button, like the island */
+[class*="callContainer_"] [class*="centerButton_"][class*="redGlow_"],
+[class*="callContainer_"] [class*="centerButton_"][class*="redGlow_"]:hover {
+    background: #fff;
+    color: #d70015;
+}
+
+[class*="callContainer_"] [class*="centerButton_"][class*="redGlow_"] [class*="centerIcon_"] {
+    color: #d70015;
+}
+
+[class*="callContainer_"] [class*="disconnect_"] {
+    background: #e0352b;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.3),
+        0 6px 20px rgb(224 53 43 / 0.45);
+}
+
+/* Voice panel at the bottom of the sidebar */
+[class*="panels_"] [class*="container_"]:has(> [class*="connection_"]) {
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 20px 20px 0 0;
+    background: linear-gradient(
+        160deg,
+        rgb(53 212 106 / 0.2),
+        rgb(53 212 106 / 0.03) 60%,
+        transparent
+    );
+}
+
+[class*="panels_"] [class*="rtcConnectionStatusConnected_"] {
+    color: #5be584;
+    font-weight: 700;
+}
+
+.theme-light [class*="panels_"] [class*="rtcConnectionStatusConnected_"] {
+    color: #0f7a35;
+}
+
+[class*="panels_"] [class*="largePing_"] {
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+[class*="panels_"] [class*="rtcConnectionQualityFine_"] [class*="largePing_"] {
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.25),
+        0 0 16px rgb(53 212 106 / 0.35);
+}
+
+[class*="panels_"] [class*="actionButtons_"] [class*="button_"] {
+    height: 36px;
+    min-height: 36px;
+    border: none;
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+
+/* The last button in this group is always the one that leaves the call */
+[class*="panels_"] [class*="voiceButtonsContainer_"] > button:last-child,
+[class*="panels_"] [class*="voiceButtonsContainer_"] > :last-child button {
+    border-radius: 999px;
+    background: #e0352b;
+    color: #fff;
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.3),
+        0 4px 14px rgb(224 53 43 / 0.4);
+}
+
+[class*="panels_"] [class*="voiceButtonsContainer_"] > button:last-child:hover,
+[class*="panels_"] [class*="voiceButtonsContainer_"] > :last-child button:hover {
+    filter: brightness(1.12);
+}
+
+[class*="panels_"] [class*="voiceButtonsContainer_"] > button:last-child svg,
+[class*="panels_"] [class*="voiceButtonsContainer_"] > :last-child button svg {
+    color: #fff;
+}
+
+[class*="panels_"] [class*="audioButtonWithMenu_"] {
+    border-start-start-radius: 999px;
+    border-end-start-radius: 999px;
+}
+
+[class*="panels_"] [class*="buttonChevron_"] {
+    border-start-end-radius: 999px;
+    border-end-end-radius: 999px;
+}

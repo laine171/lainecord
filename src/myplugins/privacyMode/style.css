@@ -1,0 +1,15 @@
+#vc-privacy-indicator {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 1001;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgb(20 20 28 / 0.75);
+    backdrop-filter: blur(20px);
+    color: #fff;
+    font-family: var(--font-primary);
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+}

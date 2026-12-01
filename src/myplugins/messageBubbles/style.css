@@ -1,0 +1,159 @@
+/* Only the regular layout. Compact mode has no room for bubbles */
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])) {
+    --vc-bubble-round: 19px;
+    --vc-bubble-joined: 6px;
+    --vc-bubble-top: var(--vc-bubble-joined);
+    --vc-bubble-bottom: var(--vc-bubble-round);
+}
+
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"]))[class*="wrapper_"] {
+    padding-block: 1px;
+}
+
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])):is([class*="groupStart_"], :has([class*="groupStart_"])) {
+    --vc-bubble-top: var(--vc-bubble-round);
+}
+
+/* The next message belongs to the same group */
+li:has(+ li > [data-author-id]:not([class*="groupStart_"])) > [data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])) {
+    --vc-bubble-bottom: var(--vc-bubble-joined);
+}
+
+/* Bubbles stand on their own, so the whole row doesn't need to light up */
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])):hover:not([class*="mentioned_"], [class*="replying_"], [class*="highlighted_"], [class*="selected_"], [class*="ephemeral_"], .messagelogger-deleted, .messagelogger-deleted *) {
+    background: transparent !important;
+}
+
+/* Discord gives the text a negative margin and makes up for it with padding, so both have to change */
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"]:not(:empty) {
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: min(76%, 640px);
+    margin-inline: 0;
+    padding: 8px 14px;
+    border-radius: var(--vc-bubble-top) var(--vc-bubble-round) var(--vc-bubble-round) var(--vc-bubble-bottom);
+    background: rgb(var(--vc-hairline, 128 128 128) / 0.13);
+    overflow-wrap: anywhere;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"]:not(:empty) {
+    border-radius: var(--vc-bubble-round) var(--vc-bubble-top) var(--vc-bubble-bottom) var(--vc-bubble-round);
+    background: linear-gradient(color-mix(in srgb, var(--brand-500) 76%, black), color-mix(in srgb, var(--brand-500) 66%, black));
+    color: #fff;
+    --custom-message-content-color: #fff;
+}
+
+/* Messages that are only emoji float freely, like stickers */
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"]:has(.jumboable):not(:empty) {
+    padding: 2px 0;
+    background: none;
+}
+
+/* Yours: everything lines up on the right */
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"]:has(> :is([id^="message-content-"], h3)) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])):not([class*="groupStart_"], :has([class*="groupStart_"])) [class*="contents_"]:has(> [id^="message-content-"]) {
+    flex-wrap: nowrap;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"]:has(> :is([id^="message-content-"], h3)) > :not([id^="message-content-"], [class*="timestamp_"]) {
+    flex: 0 0 100%;
+    min-width: 0;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [class*="avatar_"],
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [class*="avatarDecoration_"] {
+    display: none;
+}
+
+/* You know who you are. Only the time is worth showing */
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > h3 {
+    margin-inline: 0;
+    padding-inline: 0;
+    text-align: end;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > h3 > :not([class*="timestamp_"]) {
+    display: none;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"]:has(> [id^="message-content-"]:not(:empty)) > [class*="timestamp_"][class*="alt_"] {
+    position: static;
+    flex: none;
+    width: auto;
+    margin-inline: 0 8px;
+}
+
+/* Stickers, embeds and the like have a size of their own */
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [id^="message-accessories-"] > * {
+    justify-self: end;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [id^="message-accessories-"] > [class*="reactions_"] {
+    justify-self: stretch;
+    justify-content: flex-end;
+}
+
+/* Images are sized in percent, so their containers have to stay wide and are moved with margins instead */
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [id^="message-accessories-"] > :is([class*="visualMediaItemContainer_"], :has([class*="visualMediaItemContainer_"], [class*="Grid_"])) {
+    justify-self: stretch;
+    width: 100%;
+    margin-inline-start: auto;
+    text-align: end;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [id^="message-accessories-"] > * [class*="visualMediaItemContainer_"],
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [id^="message-accessories-"] > * > :has([class*="Grid_"]) {
+    margin-inline-start: auto;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="repliedMessage_"] {
+    justify-content: flex-end;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="repliedMessage_"]::before,
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="repliedMessageClickableSpine_"]::before,
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"]))[class*="hasThread_"]::after {
+    display: none;
+}
+
+/* Readable details on the accent color */
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"] a,
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"] .mention {
+    color: #fff;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"] a {
+    text-decoration: underline;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"] .mention {
+    background: rgb(255 255 255 / 0.2);
+    text-decoration: none;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"] code {
+    border-color: rgb(255 255 255 / 0.15);
+    background: rgb(0 0 0 / 0.3);
+    color: #fff;
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"] [class*="edited_"] {
+    color: rgb(255 255 255 / 0.8);
+}
+
+[data-is-self="true"]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"] [class*="blockquoteDivider_"] {
+    background: rgb(255 255 255 / 0.5);
+}
+
+/* Couldn't be sent, or was deleted while MessageLogger is on */
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])) [class*="contents_"] > [id^="message-content-"][class*="isFailed_"]:not(:empty),
+[data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])):is(.messagelogger-deleted, .messagelogger-deleted *) [class*="contents_"] > [id^="message-content-"]:not(:empty) {
+    background: color-mix(in srgb, #d22d39 24%, transparent);
+    box-shadow: inset 0 0 0 1px rgb(255 99 110 / 0.5);
+}

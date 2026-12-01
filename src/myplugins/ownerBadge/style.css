@@ -1,0 +1,24 @@
+.vc-owner-badge {
+    display: inline-flex;
+    flex: none;
+    cursor: default;
+}
+
+.vc-owner-badge svg {
+    display: block;
+    transition: transform 0.15s ease;
+}
+
+.vc-owner-badge:hover svg {
+    transform: scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-owner-badge svg {
+        transition: none;
+    }
+
+    .vc-owner-badge:hover svg {
+        transform: none;
+    }
+}
