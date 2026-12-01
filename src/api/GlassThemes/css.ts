@@ -86,7 +86,7 @@ function accentCss(accent: string) {
 function glassCss({ preset, seeThrough, tint, blur, wallpaperUrl }: ThemeOptions) {
     const themes = ":root, .theme-dark, .theme-darker, .theme-midnight, .theme-light";
     // Only names that are unique to popups. Generic ones like root_ are also used by small pieces inside of them
-    const popups = ["menu_", "submenu_", "emojiPicker_", "quickswitcher_", "tooltipPrimary_"]
+    const popups = ["menu_", "submenu_", "emojiPicker_", "quickswitcher_", "tooltipPrimary_", "attachPopout_", "noiseCancellationPopout_", "rolePopout_", "contentWarningPopout_", "popoutContainer_", "reactionTooltip_", "customColorPicker_", "mediaMosaicAltTextPopout_"]
         .map(c => `[class^="${c}"], [class*=" ${c}"]`)
         .concat('[class*="rootWithShadow_"]', '[class*="focusLock_"] > [class*="root_"]', '[class*="user-profile-popout"]')
         .join(", ");
@@ -161,6 +161,29 @@ function glassCss({ preset, seeThrough, tint, blur, wallpaperUrl }: ThemeOptions
         }
         [class*="layerContainer_"] :is([class^="menu_"], [class*=" menu_"]) { border-radius: 18px; }
         [class*="layerContainer_"] [class*="rootWithShadow_"] { border-radius: 26px !important; }
+
+        /* Windows: settings, confirmations, invites, pickers. Profiles bring their own colors */
+        [data-mana-component="modal"]:not(:has([class*="user-profile-modal"])) {
+            --background-surface-high: rgb(var(--vc-hairline) / 0.05) !important;
+            --background-surface-higher: rgb(var(--vc-hairline) / 0.08) !important;
+            --background-surface-highest: rgb(var(--vc-hairline) / 0.1) !important;
+            --background-base-lowest: rgb(var(--vc-hairline) / 0.03) !important;
+            --background-base-lower: rgb(var(--vc-hairline) / 0.04) !important;
+            --background-base-low: rgb(var(--vc-hairline) / 0.06) !important;
+            --modal-background: transparent !important;
+            --custom-border-radius: 30px;
+            border: none !important;
+            border-radius: 30px !important;
+            background:
+                linear-gradient(170deg, rgb(255 255 255 / 0.1), transparent 40%),
+                radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--brand-500) 22%, transparent), transparent 70%),
+                rgb(var(--vc-glass) / ${blur >= 15 ? 0.74 : 0.95}) !important;
+            backdrop-filter: blur(${Math.max(blur, 1)}px) saturate(1.8) brightness(var(--vc-window-brightness));
+            box-shadow: var(--vc-edge), 0 24px 70px rgb(0 0 0 / 0.5) !important;
+        }
+        .theme-dark { --vc-window-brightness: 0.75; }
+        .theme-light { --vc-window-brightness: 1.1; }
+        [data-mana-component="modal"] footer button { border-radius: 999px !important; }
 
         /* Account controls at the bottom of the sidebar float above the lists */
         [class*="sidebar_"] > [class*="panels_"] {

@@ -1,4 +1,2 @@
-Automatic updates
-A welcome screen for new users
-Safe mode when something goes wrong
-Redesigned message bubbles
+Pinned chats: right click a conversation to keep it as a bubble above your messages
+Glass on settings, confirmations and other windows
