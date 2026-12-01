@@ -1,2 +1,8 @@
-Pinned chats: right click a conversation to keep it as a bubble above your messages
-Glass on settings, confirmations and other windows
+Lite mode: turns off blur, gradients and animations. Find it in Settings, Themes
+Photo viewer: click a picture for full screen, zoom with the wheel, drag or use the arrows to switch
+Reminders: right click a message and choose Remind me. Type /reminders to see them
+Templates: press Ctrl+Shift+L to insert a saved message
+Theme codes: share your look with a short code in Settings, Themes
+App icons: pick one in the settings of the AppIcon plugin
+Glass emoji and GIF window: matches everything else now
+Report a problem: copy a clean report from Settings if something breaks

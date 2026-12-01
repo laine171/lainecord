@@ -11,6 +11,7 @@ import { createAndAppendStyle } from "@utils/css";
 import { buildCleanCss } from "./clean";
 import { buildThemeCss, isColor } from "./css";
 import { buildIosCss } from "./ios";
+import { liteCss } from "./lite";
 import { getPreset } from "./presets";
 import { isNight, msUntilSwitch } from "./schedule";
 import { getWallpaperUrl, loadWallpaper } from "./wallpaper";
@@ -24,9 +25,10 @@ function applyGlassTheme() {
     clearTimeout(scheduleTimer);
 
     const { enabled, preset: presetId, customAccent, glass, floating, background, tint, blur, trafficLights, controls, motion, appIcons, focusMenus, serverList, panels, schedule, nightPreset } = Settings.glassTheme;
-    const extraCss = buildIosCss({ controls, motion, appIcons, focusMenus, serverList, panels }) + buildCleanCss(Settings.cleanMode);
+    const lite = Settings.liteMode.enabled;
+    const extraCss = buildIosCss({ controls, motion: motion && !lite, appIcons, focusMenus, serverList, panels }) + buildCleanCss(Settings.cleanMode);
     if (!enabled) {
-        style.textContent = extraCss;
+        style.textContent = extraCss + (lite ? liteCss(false) : "");
         return;
     }
 
@@ -39,12 +41,12 @@ function applyGlassTheme() {
         accent: isColor(customAccent) ? customAccent : preset.accent,
         glass,
         floating,
-        seeThrough: background === "desktop",
+        seeThrough: background === "desktop" && !lite,
         tint,
-        blur,
+        blur: lite ? 0 : blur,
         trafficLights,
-        wallpaperUrl: getWallpaperUrl()
-    }) + extraCss;
+        wallpaperUrl: lite ? null : getWallpaperUrl()
+    }) + extraCss + (lite ? liteCss(true) : "");
 }
 
 /**
@@ -56,7 +58,7 @@ export function initGlassTheme(onChange: () => void) {
     if (Settings.glassTheme.wallpaper) loadWallpaper().then(applyGlassTheme);
 
     SettingsStore.addGlobalChangeListener((_, path) => {
-        if (!path.startsWith("glassTheme") && !path.startsWith("cleanMode")) return;
+        if (!path.startsWith("glassTheme") && !path.startsWith("cleanMode") && !path.startsWith("liteMode")) return;
         applyGlassTheme();
         onChange();
     });

@@ -181,6 +181,34 @@ function glassCss({ preset, seeThrough, tint, blur, wallpaperUrl }: ThemeOptions
             backdrop-filter: blur(${Math.max(blur, 1)}px) saturate(1.8) brightness(var(--vc-window-brightness));
             box-shadow: var(--vc-edge), 0 24px 70px rgb(0 0 0 / 0.5) !important;
         }
+        /* Emoji, GIF and sticker window. It sits in the chat, not in a layer */
+        [class*="positionContainer_"] [class*="drawerSizingWrapper_"] > [class*="contentWrapper_"],
+        [class*="emojiPicker_"]:not([class*="emojiPickerHasTabWrapper_"] *) {
+            --background-surface-high: rgb(var(--vc-glass) / 0.5) !important;
+            --background-surface-higher: rgb(var(--vc-hairline) / 0.07) !important;
+            --background-surface-highest: rgb(var(--vc-hairline) / 0.1) !important;
+            --background-base-lowest: transparent !important;
+            --background-base-lower: rgb(var(--vc-hairline) / 0.04) !important;
+            --background-base-low: rgb(var(--vc-hairline) / 0.05) !important;
+            --custom-emoji-picker-border-radius: 26px;
+            border: none !important;
+            border-radius: 26px !important;
+            overflow: hidden;
+            background: var(--vc-sheen, none), rgb(var(--vc-glass) / ${blur >= 15 ? 0.72 : 0.96}) !important;
+            backdrop-filter: blur(${blur}px) saturate(1.8);
+            box-shadow: var(--vc-edge), 0 24px 60px rgb(0 0 0 / 0.45) !important;
+        }
+        [class*="drawerSizingWrapper_"] > [class*="contentWrapper_"]::after { display: none; }
+        [class*="drawerSizingWrapper_"] [class*="navList_"] {
+            gap: 4px;
+            padding: 4px;
+            border-radius: 999px;
+            background: rgb(var(--vc-hairline) / 0.08);
+        }
+        [class*="drawerSizingWrapper_"] [class*="navItem_"] { margin: 0 !important; }
+        [class*="drawerSizingWrapper_"] :is([class*="navButton_"], [class*="navList_"] [role="tab"]) { border-radius: 999px; }
+        [class*="drawerSizingWrapper_"] [class*="navButtonActive_"], [class*="drawerSizingWrapper_"] [class*="navList_"] [role="tab"][aria-selected="true"] { background: rgb(var(--vc-hairline) / 0.18) !important; }
+
         .theme-dark { --vc-window-brightness: 0.75; }
         .theme-light { --vc-window-brightness: 1.1; }
         [data-mana-component="modal"] footer button { border-radius: 999px !important; }

@@ -20,6 +20,7 @@ import { addProfileBadge, removeProfileBadge } from "@api/Badges";
 import { addChatBarButton, removeChatBarButton } from "@api/ChatButtons";
 import { registerCommand, unregisterCommand } from "@api/Commands";
 import { addContextMenuPatch, removeContextMenuPatch } from "@api/ContextMenu";
+import { recordError } from "@api/ErrorLog";
 import { addMemberListDecorator, removeMemberListDecorator } from "@api/MemberListDecorators";
 import { addMessageAccessory, removeMessageAccessory } from "@api/MessageAccessories";
 import { addMessageDecoration, removeMessageDecoration } from "@api/MessageDecorations";
@@ -217,6 +218,7 @@ export const startPlugin = traceFunction("startPlugin", function startPlugin(p: 
         try {
             p.start();
         } catch (e) {
+            recordError(`Starting ${name}`, e);
             logger.error(`Failed to start ${name}\n`, e);
             return false;
         }

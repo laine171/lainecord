@@ -8,6 +8,7 @@ import "./glassThemes.css";
 
 import { isColor } from "@api/GlassThemes/css";
 import { getGlows, getPreset, PRESETS } from "@api/GlassThemes/presets";
+import { exportTheme, parseTheme } from "@api/GlassThemes/share";
 import { setWallpaper } from "@api/GlassThemes/wallpaper";
 import { Settings, useSettings } from "@api/Settings";
 import { Button } from "@components/Button";
@@ -17,6 +18,7 @@ import { Heading } from "@components/Heading";
 import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { IS_WINDOWS } from "@utils/constants";
+import { copyWithToast } from "@utils/discord";
 import { promptToRestart } from "@utils/promptToRestart";
 import { chooseFile } from "@utils/web";
 import { Select, Slider, TextInput, useState } from "@webpack/common";
@@ -55,6 +57,38 @@ function AccentInput() {
 async function pickWallpaper() {
     const file = await chooseFile("image/*");
     if (file) await setWallpaper(file);
+}
+
+function ShareSection() {
+    const [code, setCode] = useState("");
+    const parsed = code.trim() ? parseTheme(code) : null;
+
+    return (
+        <section>
+            <Heading>Share your theme</Heading>
+            <Paragraph className={Margins.bottom8}>Copy a code for your friends, or paste one you got. Wallpapers aren't included.</Paragraph>
+            <TextInput
+                placeholder="Paste a code"
+                value={code}
+                error={code.trim() && !parsed ? "This code doesn't work" : undefined}
+                onChange={setCode}
+            />
+            <Flex gap="8px" className={Margins.top8}>
+                <Button size="small" onClick={() => copyWithToast(exportTheme(Settings.glassTheme), "Theme code copied")}>Copy my code</Button>
+                <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={!parsed}
+                    onClick={() => {
+                        Object.assign(Settings.glassTheme, parsed, { enabled: true });
+                        setCode("");
+                    }}
+                >
+                    Use this theme
+                </Button>
+            </Flex>
+        </section>
+    );
 }
 
 function Toggle({ setting, title, description }: { setting: "controls" | "motion" | "appIcons" | "focusMenus" | "serverList" | "panels"; title: string; description: string; }) {
@@ -107,7 +141,7 @@ function CleanSection() {
 }
 
 export function GlassThemesTab() {
-    const theme = useSettings(["glassTheme.*"]).glassTheme;
+    const { glassTheme: theme, liteMode } = useSettings(["glassTheme.*", "liteMode.*"]);
     const selected = theme.enabled ? getPreset(theme.preset) : null;
 
     return (
@@ -141,8 +175,18 @@ export function GlassThemesTab() {
                 ))}
             </div>
 
+            <FormSwitch
+                title="Lite mode"
+                description="Turns off blur, gradients and animations. Uses less graphics memory, which helps most on older PCs and laptops"
+                value={liteMode.enabled}
+                onChange={v => liteMode.enabled = v}
+                hideBorder
+            />
+
             {theme.enabled && (
                 <>
+                    <ShareSection />
+
                     <AccentInput />
 
                     <div>

@@ -37,6 +37,7 @@ import { enableStyle, initStyles } from "@api/Styles";
 import { openSettingsTabModal, UpdaterTab } from "@components/settings";
 import { StartAt } from "@utils/types";
 
+import { watchErrors } from "./api/ErrorLog";
 import { NotificationData, showNotification } from "./api/Notifications";
 import { initPluginManager, PMLogger, startAllPlugins } from "./api/PluginManager";
 import { watchHealth } from "./api/SafeMode";
@@ -117,6 +118,7 @@ async function init() {
     }
 }
 
+watchErrors();
 initPluginManager();
 initStyles();
 startAllPlugins(StartAt.Init);

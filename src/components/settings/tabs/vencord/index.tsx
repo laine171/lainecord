@@ -39,6 +39,7 @@ import { React } from "@webpack/common";
 import { MacOSVibrancySettings } from "./MacVibrancySettings";
 import { NotificationSection } from "./NotificationSettings";
 import { openPlayground } from "./playground";
+import { openReport } from "./report";
 import { WindowsMaterialSettings } from "./WindowsMaterialSettings";
 
 type KeysOfType<Object, Type> = {
@@ -152,6 +153,11 @@ function VencordSettings() {
                         Icon={PaintbrushIcon}
                         text="Edit QuickCSS"
                         action={() => VencordNative.quickCss.openEditor()}
+                    />
+                    <QuickAction
+                        Icon={LogIcon}
+                        text="Report a Problem"
+                        action={openReport}
                     />
                     {!IS_WEB && (
                         <>

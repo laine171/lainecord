@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { recordError } from "@api/ErrorLog";
 import { offerSafeMode, setCrashed } from "@api/SafeMode";
 import { Devs } from "@utils/constants";
 import { Logger } from "@utils/Logger";
@@ -46,6 +47,7 @@ export default definePlugin({
         const now = Date.now();
         crashes = [...crashes.filter(t => now - t < FORGET_AFTER), now];
         const count = crashes.length;
+        recordError("Crash", state?.error);
         logger.error(`Discord crashed (${count})`, state?.error);
 
         if (count >= MAX_CRASHES) {

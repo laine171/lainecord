@@ -99,6 +99,10 @@ export interface Settings {
 
     cleanMode: CleanOptions;
 
+    liteMode: {
+        enabled: boolean;
+    };
+
     uiElements: {
         messagePopoverButtons: SettingsPluginUiElements;
         chatBarButtons: SettingsPluginUiElements;
@@ -149,6 +153,10 @@ const DefaultSettings: Settings = {
         wallpaper: false,
         schedule: false,
         nightPreset: "midnight"
+    },
+
+    liteMode: {
+        enabled: false
     },
 
     cleanMode: {
