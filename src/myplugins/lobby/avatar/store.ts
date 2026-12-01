@@ -49,8 +49,12 @@ export const settings = definePluginSettings({
     },
     auto: {
         type: OptionType.BOOLEAN,
-        description: "Friends get your avatar automatically. Others see that you are playing \"Avatar\"",
+        description: "Friends get your avatar automatically. Others can see that you are playing \"Avatar\" for a few seconds",
         default: false
+    },
+    told: {
+        type: OptionType.CUSTOM,
+        default: null as { state: string; at: Record<string, number>; } | null
     },
     asked: {
         type: OptionType.CUSTOM,

@@ -1,3 +1,4 @@
+Fixed: "Playing Avatar" no longer stays on your profile. It only shows for a few seconds while a friend needs your avatar
 Avatars: friends can get each other's avatars automatically. Turn it on in your avatar
 Town: a little game to walk around in with your avatar. Fish, garden, do jobs and visit rooms. Press Alt+T
 Room calls: everyone in your call stands in your room. Drag people closer to hear them louder. Type /roomcall

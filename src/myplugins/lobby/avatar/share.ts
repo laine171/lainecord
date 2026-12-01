@@ -4,9 +4,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { ChannelStore, MessageStore, PresenceStore, RelationshipStore, SelectedChannelStore, UserProfileStore, UserStore } from "@webpack/common";
+import { ChannelStore, MessageStore, RelationshipStore, SelectedChannelStore, UserProfileStore, UserStore } from "@webpack/common";
 
 import { findRoomCode } from "../room/room";
+import { getAllActivities, onFriendAvatar, onPresence } from "./auto";
 import { findAuto, findCode } from "./options";
 import { setPerson, setRoomOf, settings } from "./store";
 
@@ -35,7 +36,10 @@ const readMessage = (message: any, old = false) => {
 const readActivities = (id: unknown, activities: unknown, old = false) => {
     const auto = isFriend(id) && findAuto(activities);
     // That one is always what they wear now
-    if (auto) return setPerson(id, auto, true);
+    if (auto) {
+        onFriendAvatar(id);
+        return setPerson(id, auto, true);
+    }
     const custom = Array.isArray(activities) ? activities.find((a: any) => a?.type === 4) : null;
     if (custom?.state) readText(id, custom.state, old);
 };
@@ -50,7 +54,7 @@ function readCached(channelId: string | null | undefined) {
 /** Everything that was there before we could listen */
 export function readKnown() {
     for (const id of RelationshipStore.getFriendIDs()) {
-        readActivities(id, PresenceStore.getActivities(id), true);
+        readActivities(id, getAllActivities(id), true);
         readText(id, (UserProfileStore.getUserProfile(id) as any)?.bio, true);
     }
     readCached(SelectedChannelStore.getChannelId());
@@ -79,6 +83,7 @@ export const shareFlux = {
     },
     PRESENCE_UPDATES({ updates }: { updates?: any[]; }) {
         if (!Array.isArray(updates)) return;
+        onPresence(updates);
         for (const update of updates) readActivities(update?.user?.id, update?.activities);
     },
     USER_PROFILE_FETCH_SUCCESS({ userProfile }: { userProfile?: any; }) {
