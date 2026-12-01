@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { isPluginEnabled } from "@api/PluginManager";
 import { sendMessage } from "@utils/discord";
 import { useTimer } from "@utils/react";
 import type { Channel, FluxStore } from "@vencord/discord-types";
@@ -11,9 +12,10 @@ import { findByCodeLazy, findStoreLazy } from "@webpack";
 import { ApplicationStreamingStore, ChannelRouter, ChannelStore, SelectedChannelStore, useEffect, useState, useStateFromStores } from "@webpack/common";
 
 import { canSeeChannel, usePrivacy } from "../privacyMode/state";
+import { togglePanel } from "../spotifyPanel/settings";
 import { ActiveCall, IncomingCall } from "./Call";
 import { ControlCenter } from "./ControlCenter";
-import { CloseIcon, ICONS, NextSolid, PauseSolid, PlaySolid, PrevSolid, SendIcon, SlidersIcon } from "./icons";
+import { CloseIcon, ExpandIcon, ICONS, NextSolid, PauseSolid, PlaySolid, PrevSolid, SendIcon, SlidersIcon } from "./icons";
 import { LockScreen } from "./LockScreen";
 import { Avatar, Countdown, Expandable, formatTime, IconButton, Shell, Waveform } from "./parts";
 import { SpotifyStore } from "./SpotifyStore";
@@ -96,6 +98,7 @@ function MusicIsland({ music: { track, isPlaying }, position }: { music: Music; 
                             <strong>{track.name}</strong>
                             <small>{track.artists.map(a => a.name).join(", ")}</small>
                         </span>
+                        {isPluginEnabled("SpotifyPanel") && <IconButton label="Open player" onClick={togglePanel}><ExpandIcon size={18} /></IconButton>}
                         <IconButton label="Control Center" onClick={openControlCenter}><SlidersIcon size={18} /></IconButton>
                     </header>
                     <MusicProgress duration={track.duration} />

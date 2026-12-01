@@ -145,7 +145,7 @@ export default definePlugin({
     description: "A floating island for calls, music, messages and activities, with Control Center (Ctrl+Shift+Space) and a lock screen",
     tags: ["Voice", "Appearance"],
     authors: [CLIENT_AUTHOR],
-    dependencies: ["UserSettingsAPI"],
+    dependencies: ["UserSettingsAPI", "SpotifyAPI"],
     enabledByDefault: true,
     settings,
     managedStyle: islandStyle,
@@ -153,20 +153,6 @@ export default definePlugin({
     startAt: StartAt.WebpackReady,
 
     patches: [
-        {
-            // Adds POST, which playback controls need, and a marker to find the Spotify API by
-            find: ".PLAYER_DEVICES",
-            replacement: [
-                {
-                    match: /get:(\i)\.bind\(null,(\i\.\i)\.get\)/,
-                    replace: "post:$1.bind(null,$2.post),vcSpotifyMarker:1,$&"
-                },
-                {
-                    match: /202===\i\.status/,
-                    replace: "false"
-                }
-            ]
-        },
         {
             // Incoming call popup
             find: '"IncomingCallStore"',

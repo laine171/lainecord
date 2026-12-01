@@ -20,14 +20,15 @@ export const liteCss = (themed: boolean) => `
         [class*="panels_"], [class*="layer_"] > *:has([class*="inboxTitle_"]), [class*="drawerSizingWrapper_"] > * { backdrop-filter: none !important; }
         [class*="layer_"] > *:has([class*="inboxTitle_"]), [class*="drawerSizingWrapper_"] > * { background: rgb(var(--vc-glass)) !important; }
     ` : ""}
-    .vc-island, .vc-island-bubble, .vc-island-lock, .vc-welcome-screen, .vc-safe-card, .vc-sheet, .vc-photo {
+    .vc-island, .vc-island-bubble, .vc-island-lock, .vc-welcome-screen, .vc-safe-card, .vc-sheet, .vc-photo, .vc-spot-panel {
         backdrop-filter: none !important;
     }
     .vc-island, .vc-island[data-expanded="true"], .vc-island-bubble { background: rgb(var(--vc-island-tint) / 0.97) !important; }
     .vc-island-lock, .vc-welcome-screen, .vc-photo { background: rgb(12 10 18 / 0.97) !important; }
-    .vc-sheet { background: rgb(26 24 34) !important; }
+    .vc-sheet, .vc-spot-panel { background: rgb(26 24 34) !important; }
+    .vc-spot-glow { display: none; }
     body:has(.theme-light) .vc-sheet { background: rgb(250 250 255) !important; }
-    .vc-island, .vc-island *, .vc-island-bubble, .vc-island-bubble *, .vc-welcome-screen *, .vc-sheet, .vc-overlay, .vc-photo, .vc-pins-typing i {
+    .vc-island, .vc-island *, .vc-island-bubble, .vc-island-bubble *, .vc-welcome-screen *, .vc-sheet, .vc-overlay, .vc-photo, .vc-spot-panel, .vc-spot-body, .vc-pins-typing i {
         animation: none !important;
         transition: none !important;
     }

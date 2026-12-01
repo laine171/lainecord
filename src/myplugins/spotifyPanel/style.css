@@ -1,0 +1,589 @@
+.vc-spot-panel {
+    position: fixed;
+    top: 90px;
+    right: 24px;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 350px;
+    height: min(590px, calc(100vh - 60px));
+    overflow: hidden;
+    border-radius: 30px;
+    background:
+        linear-gradient(170deg, rgb(255 255 255 / 0.1), transparent 40%),
+        rgb(18 16 26 / 0.66);
+    backdrop-filter: blur(40px) saturate(1.8);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.24),
+        inset 0 0 0 1px rgb(255 255 255 / 0.08),
+        0 24px 70px rgb(0 0 0 / 0.5);
+    color: #fff;
+    font-family: var(--font-primary);
+    animation: vc-spot-in 0.35s cubic-bezier(0.25, 1.2, 0.4, 1);
+    -webkit-app-region: no-drag;
+}
+
+.vc-spot-glow {
+    position: absolute;
+    inset: -20%;
+    z-index: -1;
+    width: 140%;
+    height: 140%;
+    object-fit: cover;
+    opacity: 0.5;
+    filter: blur(50px) saturate(1.6) brightness(0.6);
+    pointer-events: none;
+}
+
+.vc-spot-panel > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    padding: 14px 14px 8px 24px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.vc-spot-panel > header:active,
+.vc-spot-mini:active {
+    cursor: grabbing;
+}
+
+.vc-spot-panel h2 {
+    flex: 1;
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.vc-spot-panel h3 {
+    margin: 12px 6px 4px;
+    color: rgb(255 255 255 / 0.8);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vc-spot-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 4px 20px 10px;
+    overflow: auto;
+    scrollbar-width: none;
+    animation: vc-spot-fade 0.2s ease;
+}
+
+.vc-spot-now {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.vc-spot-art {
+    display: block;
+    align-self: center;
+    width: min(236px, 34vh);
+    aspect-ratio: 1;
+    border-radius: 24px;
+    box-shadow: 0 18px 44px rgb(0 0 0 / 0.45);
+    object-fit: cover;
+    transition: transform 0.45s cubic-bezier(0.25, 1.2, 0.4, 1);
+}
+
+.vc-spot-art[data-playing="false"] {
+    transform: scale(0.88);
+}
+
+.vc-spot-no-art {
+    display: grid;
+    place-items: center;
+    background: rgb(255 255 255 / 0.1);
+}
+
+.vc-spot-song {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 4px;
+}
+
+.vc-spot-song > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-spot-song strong {
+    font-size: 19px;
+    line-height: 25px;
+}
+
+.vc-spot-song span {
+    color: rgb(255 255 255 / 0.8);
+    font-size: 15px;
+}
+
+.vc-spot-slider {
+    display: block;
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+    appearance: none;
+}
+
+.vc-spot-slider::-webkit-slider-runnable-track {
+    height: 7px;
+    border-radius: 99px;
+    background: linear-gradient(#fff, #fff) 0 0 / var(--fill) 100% no-repeat, rgb(255 255 255 / 0.22);
+    transition: height 0.15s ease;
+}
+
+.vc-spot-slider:hover::-webkit-slider-runnable-track {
+    height: 10px;
+}
+
+.vc-spot-slider::-webkit-slider-thumb {
+    width: 0;
+    height: 10px;
+    appearance: none;
+}
+
+.vc-spot-times {
+    display: flex;
+    justify-content: space-between;
+    color: rgb(255 255 255 / 0.75);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-spot-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.vc-spot-volume {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 4px;
+}
+
+.vc-spot-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: rgb(255 255 255 / 0.92);
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+
+.vc-spot-button:hover {
+    background: rgb(255 255 255 / 0.13);
+}
+
+.vc-spot-button:active {
+    transform: scale(0.9);
+}
+
+.vc-spot-big {
+    width: 60px;
+    height: 60px;
+    background: rgb(255 255 255 / 0.14);
+}
+
+.vc-spot-on {
+    background: rgb(255 255 255 / 0.9);
+    color: #16121f;
+}
+
+.vc-spot-on:hover {
+    background: #fff;
+}
+
+.vc-spot-repeat {
+    position: relative;
+}
+
+.vc-spot-repeat i {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 15px;
+    border-radius: 99px;
+    background: #16121f;
+    color: #fff;
+    font: 700 10px/15px var(--font-primary);
+    text-align: center;
+    pointer-events: none;
+}
+
+.vc-spot-search {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.13);
+    color: #fff;
+    font: 400 15px/20px var(--font-primary);
+}
+
+.vc-spot-search::placeholder {
+    color: rgb(255 255 255 / 0.7);
+}
+
+.vc-spot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 -8px;
+    padding: 0;
+    list-style: none;
+}
+
+.vc-spot-list li {
+    display: flex;
+    align-items: center;
+    border-radius: 16px;
+}
+
+.vc-spot-list li:hover,
+.vc-spot-row[aria-current="true"] {
+    background: rgb(255 255 255 / 0.1);
+}
+
+.vc-spot-row {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 7px 10px 7px 8px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vc-spot-row img,
+.vc-spot-row .vc-spot-no-art,
+.vc-spot-strip img {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    object-fit: cover;
+}
+
+.vc-spot-row time {
+    color: rgb(255 255 255 / 0.7);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.vc-spot-titles {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.vc-spot-titles > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-spot-titles b {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 19px;
+}
+
+.vc-spot-titles small {
+    color: rgb(255 255 255 / 0.75);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.vc-spot-body[hidden] {
+    display: none;
+}
+
+.vc-spot-panel > header .vc-spot-button:first-child:has(+ h2) {
+    margin-left: -14px;
+}
+
+.vc-spot-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 16px;
+    margin: 4px 0 14px;
+}
+
+.vc-spot-head > img,
+.vc-spot-head > .vc-spot-no-art {
+    flex: none;
+    width: 104px;
+    height: 104px;
+    border-radius: 18px;
+    box-shadow: 0 10px 26px rgb(0 0 0 / 0.4);
+    object-fit: cover;
+}
+
+.vc-spot-head b {
+    font-size: 17px;
+    line-height: 22px;
+    white-space: normal;
+}
+
+.vc-spot-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    overflow: visible;
+}
+
+.vc-spot-actions .vc-spot-pill {
+    padding: 7px 18px;
+    font-size: 13px;
+}
+
+.vc-spot-pill.vc-spot-quiet {
+    background: rgb(255 255 255 / 0.18);
+    color: #fff;
+}
+
+.vc-spot-more {
+    align-self: center;
+    margin: 10px 0 4px;
+}
+
+.vc-spot-hint {
+    margin: 14px 6px;
+    color: rgb(255 255 255 / 0.8);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.vc-spot-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 14px;
+    text-align: center;
+}
+
+.vc-spot-empty b {
+    font-size: 18px;
+}
+
+.vc-spot-empty p {
+    margin: 0 0 8px;
+    color: rgb(255 255 255 / 0.8);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.vc-spot-pill {
+    padding: 11px 24px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: #16121f;
+    font: 600 14px/20px var(--font-primary);
+    cursor: pointer;
+}
+
+.vc-spot-strip {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    margin: 0 12px 8px;
+    padding: 7px 6px 7px 8px;
+    border-radius: 20px;
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+.vc-spot-strip img {
+    width: 36px;
+    height: 36px;
+}
+
+.vc-spot-panel nav {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    gap: 4px;
+    margin: 0 12px 12px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.1);
+}
+
+.vc-spot-tab {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: rgb(255 255 255 / 0.8);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.vc-spot-tab[aria-selected="true"] {
+    background: rgb(255 255 255 / 0.2);
+    color: #fff;
+}
+
+.vc-spot-notice {
+    position: absolute;
+    right: 20px;
+    bottom: 76px;
+    left: 20px;
+    padding: 10px 16px;
+    border-radius: 18px;
+    background: rgb(28 25 38 / 0.97);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 8px 24px rgb(0 0 0 / 0.4);
+    font-size: 14px;
+    line-height: 19px;
+    text-align: center;
+}
+
+.vc-spot-notice[data-error="true"] {
+    color: #ffb0b5;
+}
+
+.vc-spot-mini {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: 360px;
+    height: 72px;
+    padding: 0 10px;
+    border-radius: 24px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.vc-spot-mini-art {
+    flex: none;
+    width: 50px;
+    height: 50px;
+    margin-right: 6px;
+    border-radius: 15px;
+    object-fit: cover;
+}
+
+.vc-spot-mini .vc-spot-button {
+    width: 34px;
+    height: 34px;
+}
+
+.vc-spot-mini-progress {
+    position: absolute;
+    right: 18px;
+    bottom: 4px;
+    left: 18px;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 0.18);
+}
+
+.vc-spot-mini-progress i {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: #fff;
+}
+
+.vc-spot-mini .vc-spot-notice {
+    inset: 6px;
+    display: grid;
+    place-items: center;
+    padding: 0 14px;
+}
+
+.vc-spot-panel :is(button, input):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+}
+
+.vc-spot-launch {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 27%;
+    background: rgb(var(--vc-hairline, 128 128 128) / 0.12);
+    color: var(--text-default);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.vc-spot-launch:hover,
+.vc-spot-launch[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--brand-500) 72%, black);
+    color: #fff;
+}
+
+.vc-spot-launch:focus-visible {
+    outline: 2px solid var(--brand-500);
+    outline-offset: 2px;
+}
+
+@keyframes vc-spot-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+
+@keyframes vc-spot-fade {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-spot-panel,
+    .vc-spot-body {
+        animation: none;
+    }
+
+    .vc-spot-art {
+        transition: none;
+    }
+}
