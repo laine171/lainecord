@@ -4,10 +4,11 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { ChannelStore, RelationshipStore, UserStore } from "@webpack/common";
+import { ChannelStore, MessageStore, PresenceStore, RelationshipStore, SelectedChannelStore, UserProfileStore, UserStore } from "@webpack/common";
 
-import { findCode } from "./options";
-import { setPerson } from "./store";
+import { findRoomCode } from "../room/room";
+import { findAuto, findCode } from "./options";
+import { setPerson, setRoomOf, settings } from "./store";
 
 /*
  * There is no server. A code is only ever taken from something the person themself wrote:
@@ -16,19 +17,59 @@ import { setPerson } from "./store";
 
 const isFriend = (id: unknown): id is string => typeof id === "string" && id !== UserStore.getCurrentUser()?.id && RelationshipStore.isFriend(id);
 
-export function readText(authorId: unknown, text: unknown) {
-    if (typeof text !== "string" || !text.includes("lainecord:") || !isFriend(authorId)) return;
+/** Old things only fill gaps, so they don't replace something newer */
+export function readText(authorId: unknown, text: unknown, old = false) {
+    if (typeof text !== "string" || !/laine(?:cord|room):/i.test(text) || !isFriend(authorId)) return;
     const code = findCode(text);
-    if (code) setPerson(authorId, code, true);
+    if (code && !(old && settings.store.people[authorId]?.own)) setPerson(authorId, code, true);
+    const room = findRoomCode(text);
+    if (room && !(old && settings.store.rooms[authorId])) setRoomOf(authorId, room);
 }
 
-const readMessage = (message: any) => {
+const readMessage = (message: any, old = false) => {
     // Forwarded and quoted codes aren't theirs
     if (message?.author?.bot || message?.webhookId || message?.webhook_id) return;
-    readText(message?.author?.id, message?.content);
+    readText(message?.author?.id, message?.content, old);
 };
 
+const readActivities = (id: unknown, activities: unknown, old = false) => {
+    const auto = isFriend(id) && findAuto(activities);
+    // That one is always what they wear now
+    if (auto) return setPerson(id, auto, true);
+    const custom = Array.isArray(activities) ? activities.find((a: any) => a?.type === 4) : null;
+    if (custom?.state) readText(id, custom.state, old);
+};
+
+/** Messages of a chat that Discord already has, so it won't load them again */
+function readCached(channelId: string | null | undefined) {
+    if (!channelId) return;
+    // Newest first, as only the first one counts
+    for (const message of [...(MessageStore.getMessages(channelId) as any)?.toArray?.() ?? []].reverse()) readMessage(message, true);
+}
+
+/** Everything that was there before we could listen */
+export function readKnown() {
+    for (const id of RelationshipStore.getFriendIDs()) {
+        readActivities(id, PresenceStore.getActivities(id), true);
+        readText(id, (UserProfileStore.getUserProfile(id) as any)?.bio, true);
+    }
+    readCached(SelectedChannelStore.getChannelId());
+}
+
 export const shareFlux = {
+    // Friends who were already online aren't updates
+    CONNECTION_OPEN_SUPPLEMENTAL({ presences }: { presences?: any[]; }) {
+        if (Array.isArray(presences)) for (const p of presences) readActivities(p?.user?.id ?? p?.user_id, p?.activities, true);
+    },
+    CHANNEL_SELECT({ channelId }: { channelId?: string | null; }) {
+        readCached(channelId);
+    },
+    LOAD_MESSAGES_AROUND_SUCCESS({ messages }: { messages?: any[]; }) {
+        if (Array.isArray(messages)) for (let i = messages.length - 1; i >= 0; i--) readMessage(messages[i], true);
+    },
+    MESSAGE_UPDATE({ message }: { message?: any; }) {
+        if (message?.author) readMessage(message);
+    },
     MESSAGE_CREATE({ message, optimistic }: { message: any; optimistic?: boolean; }) {
         if (!optimistic) readMessage(message);
     },
@@ -38,10 +79,7 @@ export const shareFlux = {
     },
     PRESENCE_UPDATES({ updates }: { updates?: any[]; }) {
         if (!Array.isArray(updates)) return;
-        for (const { user, activities } of updates) {
-            const custom = Array.isArray(activities) ? activities.find((a: any) => a?.type === 4) : null;
-            if (custom?.state) readText(user?.id, custom.state);
-        }
+        for (const update of updates) readActivities(update?.user?.id, update?.activities);
     },
     USER_PROFILE_FETCH_SUCCESS({ userProfile }: { userProfile?: any; }) {
         readText(userProfile?.user?.id, userProfile?.user_profile?.bio ?? userProfile?.user?.bio);

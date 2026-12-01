@@ -848,6 +848,69 @@
     font-variant-numeric: tabular-nums;
 }
 
+.vc-standby {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    max-width: 900px;
+    margin-top: 34px;
+}
+
+.vc-standby canvas {
+    flex: 0 0 100%;
+    width: 420px;
+    max-width: 420px;
+    height: 180px;
+}
+
+.vc-standby-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 380px;
+    padding: 14px 20px;
+    border-radius: 28px;
+    background:
+        linear-gradient(170deg, rgb(255 255 255 / 0.18), transparent 60%), rgb(255 255 255 / 0.1);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+    text-align: start;
+}
+
+.vc-standby-card img {
+    flex: none;
+    border-radius: 16px;
+}
+
+.vc-standby-card > span {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.vc-standby-card b,
+.vc-standby-card small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vc-standby-card b {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.vc-standby-card small {
+    font-size: 14px;
+    opacity: 0.88;
+}
+
+.vc-standby-card small .vc-island-time {
+    color: inherit;
+}
+
 .vc-island-lock-hint {
     margin-top: auto;
     font-size: 14px;

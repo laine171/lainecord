@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { getPreset } from "@api/GlassThemes/presets";
+import { onVibeChange } from "@api/GlassThemes";
+import { getShownPreset } from "@api/GlassThemes/presets";
 import { Settings } from "@api/Settings";
 import { openPrivateChannel } from "@utils/discord";
 import { Logger } from "@utils/Logger";
@@ -19,7 +20,9 @@ import { openAvatarFor, openMyAvatar } from "./avatar/Editor";
 import { getAvatar, settings } from "./avatar/store";
 import { Camera, draw, getDaylight, getSeason, getView, MAX_ZOOM } from "./draw";
 import { onEmote } from "./emotes";
+import { getEvent } from "./events";
 import { getKey, getLobby, LobbyData, Person } from "./people";
+import { getRoomOf, openMyRoom, openRoomOf } from "./room/RoomSheet";
 import { HEIGHT, World } from "./world";
 
 const SpeakingStore: FluxStore & { isSpeaking(userId: string): boolean; } = findStoreLazy("SpeakingStore");
@@ -119,6 +122,7 @@ function Info({ person, left, top, onClose, onLeave }: { person: Person; left: n
                         }}>Wave 👋</button>
                         {!settings.store.people[person.id]?.own && <button type="button" onClick={leave(() => openAvatarFor(person.id))}>Dress up</button>}
                     </>}
+                {person.me ? <button type="button" onClick={leave(openMyRoom)}>My room</button> : getRoomOf(person.id) && <button type="button" onClick={leave(() => openRoomOf(person.id))}>Visit room</button>}
                 {person.channelId && <button type="button" onClick={leave(() => ChannelRouter.transitionToChannel(person.channelId!))}>Open call</button>}
             </div>
         </div>
@@ -146,6 +150,7 @@ export function Lobby({ full, onLeave = () => { }, onExpand }: { full?: boolean;
     }, [data]);
 
     useEffect(() => redraw.current(), [mine, settings.store.people, settings.store.weather]);
+    useEffect(() => onVibeChange(() => redraw.current()), []);
     useEffect(() => onEmote((id, emote) => {
         world.current.emote(id, emote);
         redraw.current();
@@ -159,11 +164,11 @@ export function Lobby({ full, onLeave = () => { }, onExpand }: { full?: boolean;
         const paint = () => {
             const w = world.current;
             for (const walker of w.walkers.values()) walker.talking = !!walker.person.channelId && !walker.person.muted && isSpeaking(walker.person.id);
-            const preset = getPreset(Settings.glassTheme.preset);
+            const preset = getShownPreset(Settings.glassTheme.preset);
             const light = !!document.querySelector(".theme-light");
             draw(el, w, {
                 time,
-                look: { accent: preset.accent, glows: preset.glows, base: light ? preset.light : preset.dark, light, day: getDaylight(new Date()), season: settings.store.weather && !isStill() ? getSeason(new Date()) : null },
+                look: { accent: preset.accent, glows: preset.glows, base: light ? preset.light : preset.dark, light, day: getDaylight(new Date()), season: settings.store.weather && !isStill() ? getSeason(new Date()) : null, event: settings.store.weather ? getEvent(new Date()) : null },
                 active: hovered.current,
                 camera: camera.current
             });

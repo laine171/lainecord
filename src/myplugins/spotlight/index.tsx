@@ -129,7 +129,7 @@ export function Spotlight({ close }: { close(): void; }) {
     );
 }
 
-function toggle() {
+export function toggle() {
     if (isOpen) return closeSheet();
     openSheet("Spotlight", undefined, close => <Spotlight close={close} />, "vc-spotlight");
 }

@@ -1,19 +1,18 @@
-Fixed: settings could stop being saved after some features changed something
-The Lobby: your friends as a little world on the Friends page. Press Alt+L to see it big
-Avatars: make your own character, share it with friends on Lainecord, and send stickers of it
-Spotlight: press Ctrl+Space to find any chat, start timers, play music and switch themes
-Home page: the Friends page now has what you did today, who is in voice, what is coming up and notes
-Focus modes: Gaming, Sleep, Streaming and Work. By hand, on a schedule, or while a game runs
-Pop-out chat: press Alt+P for a small chat window that stays on top
-Notification center: press Alt+N to see and answer everything you missed
-Quick reply: answer a message right from its notification
-Quick reactions: hold a message bubble to react
-Photo markup: draw on pictures, hide parts or crop them before you send them
-Chat wallpapers: give a person, group or server its own background
-Live themes: a moving background, and colors from any picture you like
-Message effects: confetti, hearts, balloons, fireworks and snow. Try /effect
-Birthdays: save birthdays and private notes about people, and be reminded on the day
-Calls: a volume slider for everyone in the Island, and a sleep timer in Control Center
-Dock: server icons grow under the pointer
-Health check: type /health to see if everything works
-Beta updates: get new versions early, under Updater in settings
+Avatars: friends can get each other's avatars automatically. Turn it on in your avatar
+Town: a little game to walk around in with your avatar. Fish, garden, do jobs and visit rooms. Press Alt+T
+Room calls: everyone in your call stands in your room. Drag people closer to hear them louder. Type /roomcall
+Chat buddies: avatars sit on the message box. They type, doze off and jump with their person
+Your room: decorate a room of your own and visit your friends' rooms. Type /room
+Games: play chess, Connect 4, tic-tac-toe or rock paper scissors in direct messages. Type /play
+Cards: avatar, room, theme and game codes now show up as cards
+Talking avatars: avatars sit in the Island during calls and talk when their person does
+Photo booth: take a picture with your friends' avatars. Type /booth
+Things to earn: new hats, pets and furniture for games, calls, music and flames. Type /unlocks
+Vibe Sync: your theme takes the colors of the song you play. Type /vibe
+Replay: watch a chat you missed as if it were happening live. Right click a message
+Wrapped: look back at your month as a story. Type /wrapped
+Lobby: decorations for special days, and a party for friends who have a birthday
+Mission Control: all your recent chats side by side. Press Alt+M
+Living calls: the window glows in the color of whoever is talking
+Lock screen: now with your music, timers, your day and your sleeping avatar
+Hot corners: let the corners of the window open things. Set them up in the plugin's settings

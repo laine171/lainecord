@@ -7,6 +7,7 @@
 import { drawAvatar, drawPet } from "./avatar/drawAvatar";
 import type { Avatar } from "./avatar/options";
 import { getAvatar as getLook, getDefault } from "./avatar/store";
+import { drawParty, getEventThings, LobbyEvent } from "./events";
 import { HEIGHT, Layout, Spot, Walker, World } from "./world";
 
 export interface Look {
@@ -18,6 +19,7 @@ export interface Look {
     /** 0 at night, 1 during the day */
     day: number;
     season: "winter" | "spring" | "autumn" | null;
+    event?: LobbyEvent | null;
 }
 
 export interface View {
@@ -67,7 +69,7 @@ type Ctx = CanvasRenderingContext2D;
 
 const pictures = new Map<string, HTMLImageElement>();
 
-function getPicture(url: string | undefined) {
+export function getPicture(url: string | undefined) {
     if (!url) return null;
     let img = pictures.get(url);
     if (!img) {
@@ -388,6 +390,7 @@ function walker(ctx: Ctx, w: Walker, time: number, active: boolean, size: number
         sleeping: still && w.place === "nap",
         dancing: still && w.place === "stage",
         waving: w.emoteLeft > 0 && w.emote === "wave",
+        talking: w.talking,
         mood: w.emoteLeft > 0 ? (w.emote === "heart" ? "love" as const : "happy" as const) : "normal" as const,
         facing: w.facing
     };
@@ -414,6 +417,7 @@ function walker(ctx: Ctx, w: Walker, time: number, active: boolean, size: number
         drawPet(ctx, look.pet, t);
         ctx.restore();
     }
+    if (person.birthday) drawParty(ctx, 0, 0, 1, t);
     drawAvatar(ctx, clothes, pose, look ? undefined : { image: getPicture(person.avatar), letter: [...person.name][0] ?? "?" });
     ctx.restore();
 
@@ -516,6 +520,7 @@ export function draw(canvas: HTMLCanvasElement, world: World, { time, look, acti
         [layout.nap.y - 6, () => hammock(ctx, layout.nap, c, time, look.season)],
         [layout.cabin.y - 8, () => cabin(ctx, layout.cabin, look)],
         ...([[0.44, 150, 84], [0.5, 138, 70], [0.565, 154, 92], [0.03, 330, 96], [0.975, 250, 90], [0.4, 560, 78], [0.63, 566, 84]] as const).map(([x, y, s]): [number, () => void] => [y, () => tree(ctx, W * x, y, s, c, time, look.season)]),
+        ...getEventThings(ctx, layout, look.event ?? null, time),
         ...world.data.fires.map((_, i): [number, () => void] => [layout.fires[i].y, () => fire(ctx, layout.fires[i], look, time, i)]),
         ...walkers.map((w): [number, () => void] => [w.y, () => walker(ctx, w, time, active === w.person.id, world.personScale)])
     ];

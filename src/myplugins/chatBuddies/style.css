@@ -1,0 +1,9 @@
+/* Never in the way of the mouse. The bar that jumps to new messages goes on top */
+.vc-buddies {
+    position: absolute;
+    right: var(--vc-buddies-right, 20px);
+    bottom: var(--vc-buddies-bottom, 100%);
+    z-index: 0;
+    max-width: calc(100% - 40px);
+    pointer-events: none;
+}

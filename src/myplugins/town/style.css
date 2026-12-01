@@ -1,0 +1,416 @@
+.vc-town-sheet {
+    width: min(1700px, 100%);
+    height: 100%;
+    max-height: none;
+}
+
+.vc-overlay:has(> .vc-town-sheet) {
+    padding: 46px 24px 24px;
+}
+
+.vc-town-sheet .vc-sheet-body {
+    position: relative;
+    flex: 1;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 30px;
+}
+
+.vc-town {
+    --vc-town-glass:
+        linear-gradient(170deg, rgb(255 255 255 / 0.2), transparent 55%), rgb(16 14 24 / 0.66);
+
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 30px;
+    color: #fff;
+    font-family: var(--font-primary);
+    outline: none;
+    user-select: none;
+}
+
+.vc-town > canvas:first-child {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+.vc-town-stats {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 16px 8px 8px;
+    border-radius: 99px;
+    background: var(--vc-town-glass);
+    backdrop-filter: blur(24px) saturate(1.7);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24);
+    font-size: 16px;
+    pointer-events: auto;
+}
+
+.vc-town-level {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #ffc53d;
+    color: #3a2600;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.vc-town-xp {
+    width: 110px;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: rgb(255 255 255 / 0.22);
+}
+
+.vc-town-xp i,
+.vc-town-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #ffc53d;
+    transition: width 0.3s ease;
+}
+
+.vc-town-tools {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    display: flex;
+    gap: 10px;
+}
+
+.vc-town-tools button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--vc-town-glass);
+    backdrop-filter: blur(24px) saturate(1.7);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.vc-town-tools button:hover {
+    transform: scale(1.08);
+}
+
+.vc-town button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.vc-town-tools i {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background: #ff375f;
+    font: 700 12px/18px var(--font-primary);
+    text-align: center;
+}
+
+.vc-town-map {
+    position: absolute;
+    top: 78px;
+    right: 18px;
+    width: 300px;
+    border: 4px solid rgb(255 255 255 / 0.85);
+    border-radius: 22px;
+    box-shadow: 0 12px 34px rgb(0 0 0 / 0.35);
+}
+
+.vc-town-toasts {
+    position: absolute;
+    top: 78px;
+    left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+    max-width: min(420px, 60%);
+    pointer-events: none;
+}
+
+.vc-town-toasts > span {
+    padding: 9px 16px;
+    border-radius: 20px;
+    background: var(--vc-town-glass);
+    backdrop-filter: blur(24px) saturate(1.7);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    animation: vc-town-in 0.25s cubic-bezier(0.25, 1.3, 0.4, 1);
+}
+
+@keyframes vc-town-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.95);
+    }
+}
+
+.vc-town-prompt {
+    position: absolute;
+    bottom: 26px;
+    left: 50%;
+    display: flex;
+    gap: 10px;
+    transform: translateX(-50%);
+}
+
+.vc-town-prompt button {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 20px 10px 10px;
+    border: 0;
+    border-radius: 99px;
+    background: var(--vc-town-glass);
+    backdrop-filter: blur(24px) saturate(1.7);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24);
+    color: #fff;
+    font: 600 16px/22px var(--font-primary);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.vc-town-prompt button[data-hot="true"] {
+    background: #ff375f;
+}
+
+.vc-town-prompt kbd {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 0.94);
+    color: #1c1a24;
+    font: 800 15px/1 var(--font-primary);
+}
+
+.vc-town-title {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    font-size: 18px;
+    font-weight: 700;
+    transform: translateX(-50%);
+}
+
+.vc-town-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgb(10 8 18 / 0.4);
+}
+
+.vc-town-panel {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(540px, 100%);
+    max-height: min(600px, 100%);
+    border-radius: 28px;
+    background:
+        linear-gradient(170deg, rgb(255 255 255 / 0.14), transparent 45%), rgb(22 19 32 / 0.95);
+    backdrop-filter: blur(40px) saturate(1.8);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.24),
+        0 24px 70px rgb(0 0 0 / 0.5);
+    animation: vc-town-in 0.25s cubic-bezier(0.25, 1.2, 0.4, 1);
+
+    --vc-sheet-ink: 255 255 255;
+}
+
+.vc-town-panel[data-wide="true"] {
+    width: min(760px, 100%);
+}
+
+.vc-sheet .vc-town-panel header {
+    align-items: center;
+    padding: 20px 20px 10px 24px;
+}
+
+.vc-sheet .vc-town-panel h2 {
+    flex: 1;
+    color: #fff;
+}
+
+.vc-sheet .vc-town-panel p {
+    color: rgb(255 255 255 / 0.8);
+}
+
+.vc-town-panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 4px 24px 24px;
+    overflow: auto;
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+    scrollbar-width: thin;
+}
+
+.vc-town-panel .vc-sheet-button {
+    flex: none;
+    color: #fff;
+}
+
+.vc-town-price {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.vc-town-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.vc-town-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 0.07);
+}
+
+.vc-town-row[data-dim="true"] {
+    opacity: 0.6;
+}
+
+.vc-town-icon {
+    flex: none;
+    width: 34px;
+    font-size: 26px;
+    line-height: 34px;
+    text-align: center;
+}
+
+.vc-town-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.vc-town-text b {
+    font-size: 15px;
+    line-height: 20px;
+}
+
+.vc-town-text small,
+.vc-town-row > small {
+    color: rgb(255 255 255 / 0.74);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.vc-town-bar {
+    display: inline-block;
+    width: 90px;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: rgb(255 255 255 / 0.18);
+    vertical-align: middle;
+}
+
+.vc-town-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+    gap: 8px;
+}
+
+.vc-town-grid > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 8px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 0.07);
+    text-align: center;
+}
+
+.vc-town-grid > div > span {
+    font-size: 30px;
+    line-height: 38px;
+}
+
+.vc-town-grid b {
+    font-size: 14px;
+    line-height: 18px;
+}
+
+.vc-town-grid small {
+    color: rgb(255 255 255 / 0.74);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+.vc-town-grid > [data-unknown="true"] > span {
+    filter: brightness(0) opacity(0.4);
+}
+
+.vc-town-arcade {
+    position: relative;
+    overflow: hidden;
+    border-radius: 22px;
+}
+
+.vc-town-arcade canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 640 / 380;
+    touch-action: none;
+}
+
+.vc-town-arcade-start {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgb(16 10 40 / 0.6);
+    text-align: center;
+}
+
+.vc-town-arcade-start b {
+    font-size: 26px;
+    line-height: 34px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vc-town-toasts > span,
+    .vc-town-panel {
+        animation: none;
+    }
+}

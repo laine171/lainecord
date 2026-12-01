@@ -6,8 +6,10 @@
 
 import { ChannelStore, GuildStore, PresenceStore, ReadStateStore, RelationshipStore, TypingStore, UserStore, VoiceStateStore } from "@webpack/common";
 
+import { getUpcoming } from "../birthdays/settings";
 import { canSeeChannel, canSeeUser } from "../privacyMode/state";
 import { getName } from "../voiceIsland/parts";
+import { isAuto } from "./avatar/options";
 import { getFlame } from "./flames";
 
 export type Place = "fire" | "arcade" | "stage" | "nap" | "cabin" | "plaza";
@@ -27,6 +29,7 @@ export interface Person {
     typing: boolean;
     /** Days in a row you wrote to each other */
     flame: number;
+    birthday: boolean;
     me: boolean;
 }
 
@@ -41,7 +44,7 @@ export const MAX_FIRES = 4;
 const PLAYING = 0, STREAMING = 1, LISTENING = 2, WATCHING = 3;
 
 function describe(id: string, status: string): { place: Place; doing: string; } {
-    const activities = PresenceStore.getActivities(id) ?? [];
+    const activities = (PresenceStore.getActivities(id) ?? []).filter(a => !isAuto(a));
     const find = (...types: number[]) => activities.find(a => types.includes(a.type));
     const game = find(PLAYING, STREAMING);
     if (game) return { place: "arcade", doing: game.type === STREAMING ? "Streaming" : `Playing ${game.name}` };
@@ -73,6 +76,7 @@ export function getLobby() {
     const ids = RelationshipStore.getFriendIDs().filter(id => canSeeUser(id) && UserStore.getUser(id));
     if (me) ids.unshift(me.id);
 
+    const birthdays = new Set(getUpcoming().filter(u => u.days === 0).map(u => u.id));
     let away = 0;
     const people: Person[] = [];
     for (const id of ids) {
@@ -98,6 +102,7 @@ export function getLobby() {
             unread: canDm && ReadStateStore.hasUnread(dm),
             typing: canDm && id in (TypingStore.getTypingUsers(dm) ?? {}),
             flame: isMe ? 0 : getFlame(id),
+            birthday: birthdays.has(id),
             me: isMe
         });
     }
@@ -121,4 +126,4 @@ export type LobbyData = ReturnType<typeof getLobby>;
 
 /** Changes whenever something that can be seen does */
 export const getKey = ({ people, fires, away, more }: LobbyData) =>
-    JSON.stringify([people.map(p => [p.id, p.name, p.avatar, p.status, p.place, p.doing, p.channelId, p.muted, p.unread, p.typing, p.flame]), fires, away, more]);
+    JSON.stringify([people.map(p => [p.id, p.name, p.avatar, p.status, p.place, p.doing, p.channelId, p.muted, p.unread, p.typing, p.flame, p.birthday]), fires, away, more]);

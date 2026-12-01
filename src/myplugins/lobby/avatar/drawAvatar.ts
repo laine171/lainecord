@@ -17,6 +17,7 @@ export interface Pose {
     sleeping?: boolean;
     dancing?: boolean;
     waving?: boolean;
+    talking?: boolean;
     /** -1 left, 1 right */
     facing?: number;
     mood?: Mood;
@@ -213,8 +214,21 @@ function eyes(ctx: Ctx, style: number, mood: Mood, time: number) {
     }
 }
 
-function mouth(ctx: Ctx, style: number, mood: Mood) {
+function mouth(ctx: Ctx, style: number, mood: Mood, talk: number) {
     const ink = "#3a2430", y = HEAD + 13;
+    if (talk > 0) {
+        const open = 1.6 + talk * 4.6;
+        oval(ctx, 0, y, 5.6 - talk * 0.8, open, "#7a2436");
+        if (open > 4) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(0, y, 5, open, 0, 0, Math.PI * 2);
+            ctx.clip();
+            oval(ctx, 0, y + open * 0.75, 3.4, 2.6, "#ff8b9b");
+            ctx.restore();
+        }
+        return;
+    }
     if (mood === "sad") return line(ctx, ink, 2.4, () => ctx.arc(0, y + 5, 5, Math.PI * 1.2, Math.PI * 1.8));
     if (mood === "sleepy") return oval(ctx, 0, y + 1, 2.4, 2.8, ink);
     const open = mood === "happy" || mood === "party" || mood === "love" || style === 1;
@@ -370,6 +384,39 @@ function hat(ctx: Ctx, style: number, color: string, time: number) {
                 ctx.quadraticCurveTo(s * 12, HEAD - 34, s * 23, HEAD - 37);
                 ctx.quadraticCurveTo(s * 22, HEAD - 22, s * 18, HEAD - 13);
             });
+            return;
+        case 10:
+            shape(ctx, color, () => {
+                ctx.moveTo(-15, HEAD - 17);
+                ctx.lineTo(2, HEAD - 52);
+                ctx.lineTo(17, HEAD - 17);
+            });
+            for (const [x, y] of [[-5, -24], [6, -28], [1, -38]]) oval(ctx, x, HEAD + y, 2.6, 2.6, light);
+            return star(ctx, 2, HEAD - 53, 7, "#ffd23d");
+        case 11:
+            shape(ctx, "#ffc93d", () => {
+                ctx.moveTo(-21, HEAD - 12);
+                for (const [x, y] of [[-25, -38], [-13, -27], [0, -46], [13, -27], [25, -38], [21, -12]]) ctx.lineTo(x, HEAD + y);
+            });
+            box(ctx, -22, HEAD - 18, 44, 9, 4, "#e0a423");
+            for (const [x, c] of [[-13, "#ff375f"], [0, "#2f8dff"], [13, "#30b65a"]] as const) oval(ctx, x, HEAD - 13.5, 3.2, 3.2, c);
+            return;
+        case 12:
+            for (const [c, w, h] of [["#ff6a2b", 20, 46], ["#ffa52e", 14, 34], ["#ffe08a", 8, 22]] as const) shape(ctx, c, () => {
+                const tip = Math.sin(time * 6 + w) * 4;
+                ctx.moveTo(-w, HEAD - 14);
+                ctx.quadraticCurveTo(-w - 2, HEAD - 12 - h * 0.6, tip, HEAD - 14 - h);
+                ctx.quadraticCurveTo(w + 2, HEAD - 12 - h * 0.6, w, HEAD - 14);
+            });
+            return;
+        case 13:
+            for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+                ctx.save();
+                ctx.translate(s * 22, HEAD - 8);
+                ctx.rotate(s * (0.5 + i * 0.42 + Math.sin(time * 3) * 0.08));
+                oval(ctx, s * 2, -17 + i * 2, 6, 18 - i * 3, i % 2 ? "#eef4ff" : "#ffffff");
+                ctx.restore();
+            }
     }
 }
 
@@ -507,6 +554,33 @@ export function drawPet(ctx: Ctx, kind: number, time: number) {
             ctx.lineTo(7, -6);
         });
         oval(ctx, 4, -11, 1.7, 1.7, "#221f2b");
+    } else if (kind === 7) {
+        for (const s of [-1, 1]) shape(ctx, "#1f9e5a", () => {
+            ctx.moveTo(s * 6, -16);
+            ctx.lineTo(s * 20, -28 + Math.sin(time * 8) * 4);
+            ctx.lineTo(s * 17, -10);
+        });
+        oval(ctx, 0, -8, 11, 9, "#35c77a");
+        oval(ctx, 0, -7, 6, 6, "#c9f7d8");
+        oval(ctx, 0, -20, 10, 9, "#35c77a");
+        for (const s of [-1, 1]) shape(ctx, "#ffd23d", () => {
+            ctx.moveTo(s * 3, -27);
+            ctx.lineTo(s * 8, -35);
+            ctx.lineTo(s * 8, -25);
+        });
+        face(-21);
+        oval(ctx, 0, -16.5, 3.6, 2.4, "#1f9e5a");
+    } else if (kind === 8) {
+        box(ctx, -10, -14, 20, 13, 4, "#b9c2d0");
+        box(ctx, -11, -30, 22, 16, 5, "#d7deea");
+        box(ctx, -8, -27, 16, 9, 3, "#1d2233");
+        for (const s of [-1, 1]) oval(ctx, s * 4, -22.5, 2, 2, Math.sin(time * 3) > 0.96 ? "#1d2233" : "#5ee0ff");
+        line(ctx, "#8a94a6", 2, () => {
+            ctx.moveTo(0, -30);
+            ctx.lineTo(0, -35);
+        });
+        oval(ctx, 0, -36, 2.6, 2.6, Math.sin(time * 4) > 0 ? "#ff375f" : "#7a2436");
+        oval(ctx, -3, -7, 2, 2, "#30d158");
     }
     ctx.restore();
 }
@@ -556,7 +630,7 @@ export function drawAvatar(ctx: Ctx, avatar: Avatar, pose: Pose, picture?: { ima
         oval(ctx, 0, HEAD, R, 22.5, skin);
         extras(ctx, avatar.extra, hairColor);
         eyes(ctx, avatar.eyes, mood, time);
-        mouth(ctx, avatar.mouth, mood);
+        mouth(ctx, avatar.mouth, mood, pose.talking ? Math.abs(Math.sin(time * 11) * Math.sin(time * 4.3 + 1)) + 0.08 : 0);
         if (mood === "sad") for (const s of [-1, 1]) oval(ctx, s * 10, HEAD + 12, 2, 3.4, "#6fc3ff");
         hairFront(ctx, avatar.hair, hairColor);
         glasses(ctx, avatar.glasses);

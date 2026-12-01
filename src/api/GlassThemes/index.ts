@@ -12,7 +12,7 @@ import { buildCleanCss } from "./clean";
 import { buildThemeCss, isColor } from "./css";
 import { buildIosCss } from "./ios";
 import { liteCss } from "./lite";
-import { getPreset, setCustom } from "./presets";
+import { getPreset, getVibe, Preset, setCustom, setVibe } from "./presets";
 import { isNight, msUntilSwitch } from "./schedule";
 import { getWallpaperUrl, loadWallpaper } from "./wallpaper";
 
@@ -36,10 +36,10 @@ function applyGlassTheme() {
     const now = new Date();
     if (schedule) scheduleTimer = setTimeout(applyGlassTheme, msUntilSwitch(now) + 1000);
 
-    const preset = getPreset(schedule && isNight(now) ? nightPreset : presetId);
+    const preset = getVibe() ?? getPreset(schedule && isNight(now) ? nightPreset : presetId);
     style.textContent = buildThemeCss({
         preset,
-        accent: isColor(customAccent) ? customAccent : preset.accent,
+        accent: isColor(customAccent) && !getVibe() ? customAccent : preset.accent,
         glass,
         floating,
         seeThrough: background === "desktop" && !lite,
@@ -49,6 +49,22 @@ function applyGlassTheme() {
         wallpaperUrl: lite ? null : getWallpaperUrl(),
         live: Settings.glassTheme.live && !lite
     }) + extraCss + (lite ? liteCss(true) : "");
+}
+
+const vibeListeners = new Set<() => void>();
+
+/** Other places that use the theme's colors want to know too */
+export function onVibeChange(listener: () => void) {
+    vibeListeners.add(listener);
+    return () => void vibeListeners.delete(listener);
+}
+
+/** Null goes back to the theme that was chosen */
+export function applyVibe(preset: Preset | null) {
+    if (preset === getVibe()) return;
+    setVibe(preset);
+    if (style) applyGlassTheme();
+    vibeListeners.forEach(l => l());
 }
 
 /**

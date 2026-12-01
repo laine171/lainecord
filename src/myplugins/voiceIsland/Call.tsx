@@ -4,13 +4,17 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { isPluginEnabled } from "@api/PluginManager";
 import { useTimer } from "@utils/react";
 import type { Channel, FluxStore } from "@vencord/discord-types";
 import { findByPropsLazy, findStoreLazy } from "@webpack";
 import { ChannelRouter, ChannelStore, GuildStore, MediaEngineStore, RTCConnectionStore, useEffect, useRef, UserStore, useState, useStateFromStores, VoiceStateStore } from "@webpack/common";
 
+import { Face } from "../lobby/avatar/Face";
+import { getAvatar, settings as lobbySettings } from "../lobby/avatar/store";
 import { canSeeChannel, usePrivacy } from "../privacyMode/state";
-import { AcceptIcon, DeafIcon, HangUpIcon, HeadphonesIcon, MicIcon, MicOffIcon, OpenIcon, SpeakerIcon } from "./icons";
+import { openRoomCall } from "../roomCalls/RoomCall";
+import { AcceptIcon, DeafIcon, HangUpIcon, HeadphonesIcon, MicIcon, MicOffIcon, OpenIcon, RoomIcon, SpeakerIcon } from "./icons";
 import { Avatar, ControlButton, Expandable, formatTime, fromSlider, getName, IconButton, Shell, toSlider, VolumeSlider, Waveform } from "./parts";
 
 const SpeakingStore: FluxStore & { isSpeaking(userId: string): boolean; } = findStoreLazy("SpeakingStore");
@@ -84,6 +88,14 @@ function useJoinToast(participants: Participant[], enabled: boolean) {
     }, [toast]);
 
     return toast;
+}
+
+function CallFace({ userId, guildId, speaking }: { userId: string; guildId?: string | null; speaking: boolean; }) {
+    lobbySettings.use(["people", "mine", "inCalls"]);
+    const me = userId === UserStore.getCurrentUser()?.id;
+    return isPluginEnabled("Lobby") && lobbySettings.store.inCalls && getAvatar(userId, me)
+        ? <Face userId={userId} me={me} size={46} speaking={speaking} />
+        : <Avatar userId={userId} guildId={guildId} size={46} speaking={speaking} />;
 }
 
 function PersonVolume({ userId, guildId }: { userId: string; guildId?: string | null; }) {
@@ -170,7 +182,7 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
                     {!showVolumes && <div className="vc-island-grid">
                         {participants.slice(0, MAX_TILES).map(p => (
                             <div key={p.id} className="vc-island-tile">
-                                <Avatar userId={p.id} guildId={guildId} size={46} speaking={speaking.includes(p.id)} />
+                                <CallFace userId={p.id} guildId={guildId} speaking={speaking.includes(p.id)} />
                                 {(p.deafened || p.muted) && (
                                     <span className="vc-island-badge">{p.deafened ? <DeafIcon size={11} /> : <MicOffIcon size={11} />}</span>
                                 )}
@@ -194,6 +206,9 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
                         <ControlButton label="Volumes" pressed={showVolumes} onClick={() => setShowVolumes(!showVolumes)}>
                             <SpeakerIcon />
                         </ControlButton>
+                        {isPluginEnabled("RoomCalls") && <ControlButton label="Room call" onClick={openRoomCall}>
+                            <RoomIcon />
+                        </ControlButton>}
                         <ControlButton label="Open call" onClick={() => ChannelRouter.transitionToChannel(channelId)}>
                             <OpenIcon />
                         </ControlButton>

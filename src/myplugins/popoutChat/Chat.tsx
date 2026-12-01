@@ -32,8 +32,8 @@ export function getTitle(channelId: string) {
     return recipient ? getName(recipient) : "Group";
 }
 
-const toDate = (value: any) => new Date(typeof value?.valueOf === "function" ? value.valueOf() : value);
-const formatTime = (date: Date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+export const toDate = (value: any) => new Date(typeof value?.valueOf === "function" ? value.valueOf() : value);
+export const formatTime = (date: Date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 function formatDay(date: Date) {
     const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(date).setHours(12, 0, 0, 0)) / 86_400_000);
@@ -90,7 +90,7 @@ function useWallpaper(channelId: string) {
     return `linear-gradient(${cover}, ${cover}), ${picture}`;
 }
 
-function Content({ message }: { message: Message; }) {
+export function Content({ message }: { message: Message; }) {
     if (!message.content) return null;
     try {
         return <div className={cl("text")}>{Parser.parse(message.content, true, { channelId: message.channel_id, messageId: message.id })}</div>;
@@ -101,7 +101,7 @@ function Content({ message }: { message: Message; }) {
 
 const isSafeUrl = (url: unknown): url is string => typeof url === "string" && /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(url);
 
-function Attachments({ message }: { message: Message; }) {
+export function Attachments({ message }: { message: Message; }) {
     return (
         <>
             {message.attachments?.map(a => {
@@ -123,7 +123,7 @@ function ReplyTo({ message, guildId }: { message: Message; guildId?: string | nu
     return <div className={cl("reply")}>{original ? <><b>{getName(original.author.id, guildId)}</b> {original.content?.slice(0, 120) || "Attachment"}</> : "An earlier message"}</div>;
 }
 
-function ReactionsRow({ message }: { message: Message; }) {
+export function ReactionsRow({ message }: { message: Message; }) {
     const list: any[] = (message as any).reactions ?? [];
     if (!list.length) return null;
     return (

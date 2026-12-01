@@ -49,6 +49,9 @@ export let RequiredMessageOption: CommandOption = ReqPlaceholder;
 
 let idCounter = 99;
 
+/** Commands of plugins that start before Discord's commands are there */
+const early = new Map<string, { command: VencordCommand; plugin: string; }>();
+
 export const _init = function (cmds: VencordCommand[]) {
     try {
         BUILT_IN = cmds;
@@ -57,6 +60,16 @@ export const _init = function (cmds: VencordCommand[]) {
         idCounter = Math.abs(BUILT_IN.map(x => Number(x.id)).sort((x, y) => x - y)[0]) + 1;
     } catch (e) {
         new Logger("CommandsAPI").error("Failed to load CommandsApi", e, " - cmds is", cmds);
+    }
+
+    const waiting = [...early.values()];
+    early.clear();
+    for (const { command, plugin } of waiting) {
+        try {
+            registerCommand(command, plugin);
+        } catch (e) {
+            new Logger("CommandsAPI").error(`Failed to register ${command.name}`, e);
+        }
     }
     return cmds;
 } as never;
@@ -144,11 +157,7 @@ function unregisterSubCommands(cmd: VencordCommand): boolean {
 
 export function registerCommand<C extends VencordCommand>(command: C, plugin: string) {
     if (!BUILT_IN) {
-        console.warn(
-            "[CommandsAPI]",
-            `Not registering ${command.name} as the CommandsAPI hasn't been initialised.`,
-            "Please restart to use commands"
-        );
+        early.set(command.name, { command, plugin });
         return;
     }
 
@@ -176,6 +185,8 @@ export function registerCommand<C extends VencordCommand>(command: C, plugin: st
 }
 
 export function unregisterCommand(name: string, isSubCommands = false) {
+    if (!BUILT_IN) return early.delete(name);
+
     const cmd = commands[name];
     if (cmd && isSubCommandParent(cmd)) {
         delete commands[name];

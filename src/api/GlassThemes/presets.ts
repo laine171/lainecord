@@ -49,6 +49,15 @@ export function parseCustom(text: unknown): Preset | null {
 
 export const setCustom = (text: unknown) => void (custom = parseCustom(text));
 
+let vibe: Preset | null = null;
+
+/** Colors of what is playing. They go on top of the theme that was chosen, without changing it */
+export const setVibe = (preset: Preset | null) => void (vibe = preset);
+export const getVibe = () => vibe;
+
+/** What is really shown right now */
+export const getShownPreset = (id: string) => vibe ?? getPreset(id);
+
 export const getPreset = (id: string) => id === CUSTOM && custom ? custom : Object.hasOwn(PRESETS, id) ? PRESETS[id] : PRESETS[DEFAULT_PRESET];
 
 export const getGlows = ({ glows: [a, b, c] }: Preset) => [

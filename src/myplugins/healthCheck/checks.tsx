@@ -19,6 +19,7 @@ import type { ReactNode } from "react";
 import { Picker as FocusPicker } from "../focusModes";
 import { Home } from "../home/Home";
 import { Lobby } from "../lobby/Lobby";
+import { Mission } from "../missionControl";
 import { Center } from "../notificationCenter";
 import { Editor } from "../photoMarkup/Editor";
 import { PopoutChat } from "../popoutChat/Chat";
@@ -52,6 +53,9 @@ const NEEDS: [feature: string, plugin: string | null, parts: () => Record<string
     ["Focus modes", "FocusModes", () => ({ status: StatusSetting.updateSetting, games: Common.RunningGameStore?.getVisibleGame, streams: Common.ApplicationStreamingStore?.getCurrentUserActiveStream })],
     ["Home page", "Home", () => ({ voice: Common.VoiceStateStore?.getVoiceStateForUser, friends: Common.RelationshipStore?.getFriendIDs })],
     ["Lobby", "Lobby", () => ({ status: Common.PresenceStore?.getStatus, doing: Common.PresenceStore?.getActivities, typing: Common.TypingStore?.getTypingUsers, voice: Common.VoiceStateStore?.getVoiceStateForUser })],
+    ["Cards and games", "CodeCards", () => ({ messages: Common.MessageStore?.getMessages, one: Common.MessageStore?.getMessage })],
+    ["Room calls", "RoomCalls", () => ({ engine: Common.MediaEngineStore.getMediaEngine?.()?.eachConnection, volume: Common.MediaEngineStore.getLocalVolume, sides: Common.MediaEngineStore.getLocalPan })],
+    ["Chat buddies", "ChatBuddies", () => ({ typing: Common.TypingStore?.getTypingUsers, status: Common.PresenceStore?.getStatus, attach: Common.ReactDOM?.createPortal })],
     ["Jump to unread", "JumpToUnread", () => ({ unread: Common.ReadStateStore?.hasUnread, channels: Common.GuildChannelStore?.getChannels })]
 ];
 
@@ -161,6 +165,7 @@ export async function runChecks(onProgress: (results: Result[]) => void) {
         ["Notification center", "NotificationCenter", () => <Center close={() => { }} />],
         ["Focus modes screen", "FocusModes", () => <FocusPicker />],
         ["Lobby screen", "Lobby", () => <Lobby />],
+        ["Mission Control screen", "MissionControl", () => <Mission close={() => { }} />],
         ["Home page screen", "Home", () => <Home />],
         ["Spotify player", "SpotifyPanel", () => <SpotifyPanel onClose={() => { }} />],
         ["Photo markup screen", "PhotoMarkup", () => <Editor image={canvas} onDone={() => { }} onCancel={() => { }} />]

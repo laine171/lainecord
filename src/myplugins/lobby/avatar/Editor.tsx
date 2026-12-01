@@ -9,8 +9,12 @@ import { copyWithToast, insertTextIntoChatInputBox } from "@utils/discord";
 import { SelectedChannelStore, useEffect, useRef, useState } from "@webpack/common";
 
 import { getName } from "../../voiceIsland/parts";
+import { pasteCode } from "../paste";
+import { isUnlocked, LOCKED_PARTS } from "../unlocks";
+import { openAsk, setAuto } from "./auto";
 import { drawAvatar, drawPet, Pose } from "./drawAvatar";
-import { Avatar, encode, PartId, PARTS, randomAvatar } from "./options";
+import { Avatar, decode, encode, PartId, PARTS, randomAvatar } from "./options";
+import { openSendAvatar } from "./SendSheet";
 import { getAvatar, getDefault, getMine, setMine, setPerson, settings } from "./store";
 
 const TABS: [label: string, parts: PartId[]][] = [
@@ -58,7 +62,7 @@ function Preview({ avatar }: { avatar: Avatar; }) {
     return <canvas ref={canvas} className="vc-ava-preview" width={440} height={500} role="img" aria-label="Your avatar" />;
 }
 
-function Option({ avatar, part, value, label, checked, onPick }: { avatar: Avatar; part: PartId; value: number; label: string; checked: boolean; onPick(): void; }) {
+function Option({ avatar, part, value, label, checked, locked, onPick }: { avatar: Avatar; part: PartId; value: number; label: string; checked: boolean; locked: string | null; onPick(): void; }) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const key = encode({ ...avatar, [part]: value });
     useEffect(() => {
@@ -74,8 +78,9 @@ function Option({ avatar, part, value, label, checked, onPick }: { avatar: Avata
         else paint(canvas.current, { ...avatar, [part]: value }, 2, 198, { time: 1 }, false);
     }, [key]);
     return (
-        <button type="button" role="radio" aria-checked={checked} aria-label={label} title={label} onClick={onPick}>
+        <button type="button" role="radio" aria-checked={checked} aria-label={locked ? `${label}, locked: ${locked}` : label} title={locked ?? label} disabled={!!locked} onClick={onPick}>
             <canvas ref={canvas} width={144} height={144} aria-hidden />
+            {locked && <span className="vc-lock">🔒</span>}
         </button>
     );
 }
@@ -84,6 +89,11 @@ export function Editor({ start, whose, onSave, onRemove, close }: { start: Avata
     const [avatar, setAvatar] = useState(start);
     const [tab, setTab] = useState(0);
     const me = whose === "me";
+    const { auto } = settings.use(["auto"]);
+    const openAskFromHere = () => {
+        onSave(avatar);
+        openAsk();
+    };
     const code = encode(avatar);
 
     return (
@@ -91,6 +101,11 @@ export function Editor({ start, whose, onSave, onRemove, close }: { start: Avata
             <div className="vc-ava-side">
                 <Preview avatar={avatar} />
                 <SheetButton onClick={() => setAvatar(randomAvatar())}>Surprise me</SheetButton>
+                <SheetButton onClick={() => pasteCode(text => {
+                    const pasted = decode(text);
+                    if (pasted) setAvatar(pasted);
+                    return !!pasted;
+                })}>Paste code</SheetButton>
             </div>
             <div className="vc-ava-main">
                 <div className="vc-ava-tabs" role="tablist">
@@ -111,14 +126,22 @@ export function Editor({ start, whose, onSave, onRemove, close }: { start: Avata
                                     )
                                     : (
                                         <div className="vc-ava-grid" role="radiogroup" aria-label={part.label}>
-                                            {part.names.map((name, i) => <Option key={name} avatar={avatar} part={id} value={i} label={name} checked={avatar[id] === i} onPick={() => pick(i)} />)}
+                                            {part.names.map((name, i) => <Option key={name} avatar={avatar} part={id} value={i} label={name} checked={avatar[id] === i} locked={isUnlocked(LOCKED_PARTS[id]?.[i]) ? null : LOCKED_PARTS[id][i].how} onPick={() => pick(i)} />)}
                                         </div>
                                     )}
                             </section>
                         );
                     })}
                 </div>
-                {me && <p>Friends on Lainecord see it once they get your code. Send it in a chat, or put it in your About Me so everyone finds it.</p>}
+                {me && (
+                    <button type="button" role="switch" aria-checked={auto} className="vc-ava-auto" onClick={() => auto ? setAuto(false) : openAskFromHere()}>
+                        <span>
+                            <b>Friends see it automatically</b>
+                            <small>{auto ? "On. They need Lainecord too" : "Off. Nobody sees your avatar until you send it"}</small>
+                        </span>
+                        <i aria-hidden />
+                    </button>
+                )}
                 <div className="vc-sheet-row vc-sheet-end">
                     {onRemove && <SheetButton onClick={() => {
                         onRemove();
@@ -134,10 +157,14 @@ export function Editor({ start, whose, onSave, onRemove, close }: { start: Avata
                         // Nothing is sent until you press Enter
                         setTimeout(() => insertTextIntoChatInputBox(`My avatar: ${code} `), 60);
                     }}>Put in chat box</SheetButton>}
-                    <SheetButton primary onClick={() => {
+                    <SheetButton primary={!me} onClick={() => {
                         onSave(avatar);
                         close();
                     }}>Save</SheetButton>
+                    {me && <SheetButton primary onClick={() => {
+                        onSave(avatar);
+                        openSendAvatar();
+                    }}>Send to friends</SheetButton>}
                 </div>
             </div>
         </div>

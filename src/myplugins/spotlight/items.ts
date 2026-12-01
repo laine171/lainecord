@@ -16,6 +16,7 @@ import { findByPropsLazy } from "@webpack";
 import { ChannelRouter, ChannelStore, FluxDispatcher, GuildChannelStore, GuildStore, IconUtils, MediaEngineStore, NavigationRouter, ReadStateStore, RelationshipStore, SelectedChannelStore, showToast, StreamerModeStore, UserStore } from "@webpack/common";
 
 import { openBirthdays } from "../birthdays";
+import { openGames } from "../chatGames";
 import { openPickerHere } from "../chatWallpapers";
 import { openFocus } from "../focusModes";
 import { getActive, MODE_IDS, MODES, turnOffByHand, turnOn } from "../focusModes/modes";
@@ -23,21 +24,30 @@ import { isFocusRunning, startFocus, stopFocus } from "../focusTimer/timer";
 import { openHealth } from "../healthCheck";
 import { jump } from "../jumpToUnread";
 import { toggleLobby } from "../lobby";
+import { openBooth } from "../lobby/avatar/booth";
 import { openMyAvatar } from "../lobby/avatar/Editor";
 import { openStickers } from "../lobby/avatar/stickers";
+import { openMyRoom } from "../lobby/room/RoomSheet";
+import { openUnlocks } from "../lobby/UnlocksSheet";
 import { open as openTemplates } from "../messageTemplates";
+import { toggleMission } from "../missionControl";
 import { toggle as toggleNotifications } from "../notificationCenter";
 import { openMarkup } from "../photoMarkup";
 import { popOutHere } from "../popoutChat";
 import { togglePrivacyMode } from "../privacyMode/control";
 import { canSeeChannel, canSeeGuild, canSeeUser, isActive } from "../privacyMode/state";
 import { openList as openReminders } from "../reminders";
+import { replayHere } from "../replay";
+import { openRoomCall } from "../roomCalls/RoomCall";
 import { isSleepTimerRunning, PRESET_MINUTES, startSleepTimer, stopSleepTimer } from "../sleepTimer/timer";
 import * as spotify from "../spotifyPanel/api";
 import { togglePanel } from "../spotifyPanel/settings";
+import { toggleTown } from "../town/Town";
+import { isVibeOn, toggleVibe } from "../vibeSync";
 import { getName } from "../voiceIsland/parts";
 import { SpotifyStore } from "../voiceIsland/SpotifyStore";
 import { updateIsland } from "../voiceIsland/store";
+import { openWrapped } from "../wrapped/Wrapped";
 import { formatMinutes, Item, parseCommand } from "./search";
 
 const AudioActions = findByPropsLazy("toggleSelfMute", "toggleSelfDeaf");
@@ -165,6 +175,7 @@ export function getCommands(): Item[] {
         }
         add("modes", "Focus modes", "settings schedule", ICONS.moon, openFocus);
     }
+    if (isPluginEnabled("MissionControl")) add("mission", "Mission Control", "recent chats overview", ICONS.chat, toggleMission);
     if (isPluginEnabled("NotificationCenter")) add("notifications", "Notifications", "missed messages center", ICONS.chat, toggleNotifications);
     if (isPluginEnabled("Birthdays")) add("birthdays", "Birthdays and notes", "friends", ICONS.timer, openBirthdays);
     if (SelectedChannelStore.getChannelId()) {
@@ -173,9 +184,18 @@ export function getCommands(): Item[] {
     }
     if (isPluginEnabled("Lobby")) {
         add("lobby", "Lobby", "friends world map who online", ICONS.chat, toggleLobby);
+        add("room", "My room", "decorate house furniture", ICONS.image, openMyRoom);
+        add("unlocks", "Things to earn", "unlock achievements goals", ICONS.timer, openUnlocks);
         add("avatar", "My avatar", "character make edit", ICONS.image, openMyAvatar);
+        add("booth", "Photo booth", "picture friends avatars", ICONS.image, openBooth);
         if (SelectedChannelStore.getChannelId()) add("stickers", "Avatar stickers", "send reaction", ICONS.image, openStickers);
     }
+    if (inCall && isPluginEnabled("RoomCalls")) add("roomcall", "Room call", "voice spatial sound closer", ICONS.mic, openRoomCall);
+    if (isPluginEnabled("Town")) add("town", "Town", "game mmo fish garden walk play", ICONS.chat, toggleTown);
+    if (isPluginEnabled("ChatGames")) add("games", "Play a game", "chess connect tic tac toe rock paper scissors", ICONS.chat, openGames);
+    if (isPluginEnabled("Wrapped")) add("wrapped", "Wrapped", "month recap stats look back", ICONS.music, openWrapped);
+    if (isPluginEnabled("VibeSync")) add("vibe", isVibeOn() ? "Turn off Vibe Sync" : "Turn on Vibe Sync", "music colors theme album", ICONS.palette, toggleVibe);
+    if (isPluginEnabled("Replay") && SelectedChannelStore.getChannelId()) add("replay", "Replay this chat", "watch live missed", ICONS.chat, replayHere);
     add("home", "Home", "friends page", ICONS.chat, () => NavigationRouter.transitionTo("/channels/@me"));
     if (isPluginEnabled("HealthCheck")) add("health", "Health check", "problems test", ICONS.shield, openHealth);
 

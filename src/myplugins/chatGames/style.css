@@ -1,0 +1,250 @@
+.vc-game {
+    width: 300px;
+}
+
+.vc-game header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.vc-game header span {
+    font-size: 13px;
+}
+
+.vc-game header span[data-turn="true"] {
+    padding: 2px 10px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--brand-500) 72%, black);
+    color: #fff;
+    font-weight: 600;
+}
+
+.vc-game footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.vc-game footer button {
+    margin-inline-start: auto;
+}
+
+.vc-game-old {
+    padding: 5px 12px;
+    font-size: 13px;
+}
+
+.vc-game-ttt {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.vc-game-ttt button {
+    height: 78px;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: rgb(var(--vc-hairline, 128 128 128) / 0.12);
+    color: var(--text-strong);
+    font:
+        700 36px/1 "Segoe UI Symbol",
+        sans-serif;
+    cursor: pointer;
+}
+
+.vc-game-ttt button:enabled:hover {
+    background: rgb(var(--vc-hairline, 128 128 128) / 0.22);
+}
+
+.vc-game-ttt button[data-side="0"] {
+    color: #ff5c8f;
+}
+
+.vc-game-ttt button[data-side="1"] {
+    color: #4aa8ff;
+}
+
+.vc-game-ttt button[data-win="true"] {
+    background: #1f8a4a;
+    color: #fff;
+}
+
+.vc-game-c4 {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 8px;
+    border-radius: 20px;
+    background: linear-gradient(170deg, #2f6fe0, #1d4fae);
+}
+
+.vc-game-c4 button {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: center;
+    padding: 3px 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    cursor: pointer;
+}
+
+.vc-game-c4 button:enabled:hover {
+    background: rgb(255 255 255 / 0.16);
+}
+
+.vc-game-c4 i,
+.vc-game-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgb(10 20 50 / 0.55);
+}
+
+.vc-game-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    vertical-align: -1px;
+}
+
+.vc-game-c4 i[data-side="0"],
+.vc-game-dot[data-side="0"] {
+    background: #ff5c5c;
+}
+
+.vc-game-c4 i[data-side="1"],
+.vc-game-dot[data-side="1"] {
+    background: #ffd23d;
+}
+
+.vc-game-c4 i[data-win="true"] {
+    box-shadow: 0 0 0 3px #fff;
+}
+
+.vc-game-chess {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.vc-game-chess button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #efe3d3;
+    color: #1d1a26;
+    font:
+        400 25px/1 "Segoe UI Symbol",
+        sans-serif;
+    aspect-ratio: 1;
+    cursor: pointer;
+}
+
+.vc-game-chess button[data-dark="true"] {
+    background: #b58a67;
+}
+
+.vc-game-chess button[data-white="true"] {
+    color: #fff;
+    text-shadow:
+        0 0 2px #000,
+        0 0 1px #000,
+        0 1px 2px #000;
+}
+
+.vc-game-chess button[data-last="true"] {
+    background: #d8c25a;
+}
+
+.vc-game-chess button[data-from="true"] {
+    background: #6fbf73;
+}
+
+.vc-game-chess button[data-target="true"]::after {
+    position: absolute;
+    width: 34%;
+    height: 34%;
+    border-radius: 50%;
+    background: rgb(20 120 60 / 0.65);
+    content: "";
+}
+
+.vc-game-chess button:focus-visible {
+    outline: 3px solid #2f8dff;
+    outline-offset: -3px;
+}
+
+.vc-game-chess-wrap {
+    position: relative;
+}
+
+.vc-game-choose,
+.vc-game-rps {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.vc-game-choose {
+    position: absolute;
+    inset: auto 0 12px;
+}
+
+.vc-game-choose button,
+.vc-game-rps button {
+    width: 58px;
+    height: 58px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(20 18 28 / 0.9);
+    color: #fff;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.vc-game-rps button {
+    width: 76px;
+    height: 76px;
+    background: rgb(var(--vc-hairline, 128 128 128) / 0.16);
+    font-size: 38px;
+}
+
+.vc-game-rps button:enabled:hover {
+    background: rgb(var(--vc-hairline, 128 128 128) / 0.28);
+}
+
+.vc-game-rps-result {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    font-size: 46px;
+}
+
+.vc-game-rps-result b {
+    font-size: 15px;
+}
+
+.vc-sheet-item .vc-game-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgb(var(--vc-sheet-ink) / 0.1);
+    color: inherit;
+    font-size: 18px;
+}

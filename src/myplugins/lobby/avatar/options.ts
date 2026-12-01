@@ -21,11 +21,11 @@ export const PARTS = [
     { id: "outfit", label: "Outfit", names: ["T-shirt", "Hoodie", "Jacket", "Dress", "Overalls", "Suit", "Stripes"], count: 7 },
     { id: "outfitColor", label: "Outfit color", colors: COLORS, count: COLORS.length },
     { id: "pants", label: "Pants", colors: COLORS, count: COLORS.length },
-    { id: "hat", label: "On the head", names: ["Nothing", "Cap", "Beanie", "Crown", "Cat ears", "Bunny ears", "Headphones", "Halo", "Bow", "Horns"], count: 10 },
+    { id: "hat", label: "On the head", names: ["Nothing", "Cap", "Beanie", "Crown", "Cat ears", "Bunny ears", "Headphones", "Halo", "Bow", "Horns", "Party hat", "Royal crown", "Flame", "Wings"], count: 14 },
     { id: "hatColor", label: "Its color", colors: COLORS, count: COLORS.length },
     { id: "glasses", label: "Glasses", names: ["None", "Round", "Square", "Sunglasses", "Hearts"], count: 5 },
     { id: "extra", label: "Face", names: ["Nothing", "Blush", "Freckles", "Beard", "Mustache", "Star", "Plaster"], count: 7 },
-    { id: "pet", label: "Pet", names: ["None", "Cat", "Dog", "Bunny", "Ghost", "Slime", "Bird"], count: 7 }
+    { id: "pet", label: "Pet", names: ["None", "Cat", "Dog", "Bunny", "Ghost", "Slime", "Bird", "Dragon", "Robot"], count: 9 }
 ] as const;
 
 export type PartId = typeof PARTS[number]["id"];
@@ -57,6 +57,20 @@ export function decode(code: string): Avatar | null {
     return avatar;
 }
 
+/** Avatars that come along with an activity */
+export const AUTO_NAME = "Avatar";
+export const AUTO_SIGN = "✦ ";
+
+export function findAuto(activities: unknown) {
+    if (!Array.isArray(activities)) return null;
+    const found = activities.find(isAuto);
+    const avatar = found && decode(PREFIX + found.state.slice(AUTO_SIGN.length));
+    return avatar ? encode(avatar) : null;
+}
+
+/** Not a game, even though Discord shows it like one */
+export const isAuto = (a: any) => a?.type === 0 && a.name === AUTO_NAME && typeof a.state === "string" && a.state.length === AUTO_SIGN.length + PARTS.length + 1 && a.state.startsWith(AUTO_SIGN);
+
 /** The code in a longer text */
 export function findCode(text: unknown) {
     if (typeof text !== "string" || text.length > 4000) return null;
@@ -71,6 +85,8 @@ export function randomAvatar(random: () => number = Math.random): Avatar {
     for (const part of PARTS) avatar[part.id] = pick(part.count);
     // Most people look like people
     avatar.skin = pick(7);
+    avatar.hat = pick(10);
+    avatar.pet = pick(7);
     if (random() < 0.5) avatar.hat = 0;
     if (random() < 0.6) avatar.glasses = 0;
     if (random() < 0.5) avatar.extra = 0;

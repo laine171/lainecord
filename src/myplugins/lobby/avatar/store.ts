@@ -26,13 +26,35 @@ export const settings = definePluginSettings({
     },
     weather: {
         type: OptionType.BOOLEAN,
-        description: "Snow in winter, petals in spring and leaves in autumn",
+        description: "Weather by season, and decorations for Christmas, Halloween and other days",
+        default: true
+    },
+    inCalls: {
+        type: OptionType.BOOLEAN,
+        description: "Show avatars in the Island during calls. They talk when their person does",
         default: true
     },
     shortcut: {
         type: OptionType.STRING,
         description: "Keyboard shortcut for the big lobby, like Alt+L",
         default: "Alt+L"
+    },
+    stats: {
+        type: OptionType.CUSTOM,
+        default: {} as Record<string, number>
+    },
+    finished: {
+        type: OptionType.CUSTOM,
+        default: [] as string[]
+    },
+    auto: {
+        type: OptionType.BOOLEAN,
+        description: "Friends get your avatar automatically. Others see that you are playing \"Avatar\"",
+        default: false
+    },
+    asked: {
+        type: OptionType.CUSTOM,
+        default: false
     },
     mine: {
         type: OptionType.CUSTOM,
@@ -41,6 +63,14 @@ export const settings = definePluginSettings({
     people: {
         type: OptionType.CUSTOM,
         default: {} as Record<string, Saved>
+    },
+    room: {
+        type: OptionType.CUSTOM,
+        default: ""
+    },
+    rooms: {
+        type: OptionType.CUSTOM,
+        default: {} as Record<string, string>
     },
     flames: {
         type: OptionType.CUSTOM,
@@ -90,4 +120,14 @@ export function setPerson(id: string, code: string | null, own: boolean) {
     // The ones you made are kept the longest
     if (ids.length >= MAX_PEOPLE) delete others[ids.find(i => others[i].own) ?? ids[0]];
     settings.store.people = { ...others, [id]: { code, own } };
+}
+
+const MAX_ROOMS = 200;
+
+export function setRoomOf(id: string, code: string) {
+    const { [id]: old, ...others } = settings.store.rooms;
+    if (old === code) return;
+    const ids = Object.keys(others);
+    if (ids.length >= MAX_ROOMS) delete others[ids[0]];
+    settings.store.rooms = { ...others, [id]: code };
 }
