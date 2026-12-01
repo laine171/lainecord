@@ -16,50 +16,49 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { downloadSettingsBackup, uploadSettingsBackup } from "@api/SettingsSync/offline";
+import { downloadSettingsBackup, hasUndo, undoRestore, uploadSettingsBackup } from "@api/SettingsSync/offline";
 import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { Flex } from "@components/Flex";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
-import { Text } from "@components/Text";
+import { CLIENT_NAME } from "@shared/branding";
 import { Margins } from "@utils/margins";
+import { useAwaiter } from "@utils/react";
 
 function BackupAndRestoreTab() {
+    const [canUndo] = useAwaiter(hasUndo, { fallbackValue: false });
+
     return (
         <SettingsTab>
-            <Flex flexDirection="column" gap="0.5em">
+            <Flex flexDirection="column" gap="1em">
+                <section>
+                    <Heading className={Margins.bottom8}>Back up</Heading>
+                    <Paragraph className={Margins.bottom8}>
+                        Saves everything you set up in {CLIENT_NAME} to one file: themes and wallpaper, plugins, pinned chats, templates, reminders, your Privacy Mode list and custom CSS.
+                    </Paragraph>
+                    <Button onClick={() => downloadSettingsBackup()}>Save a backup</Button>
+                </section>
+
+                <section>
+                    <Heading className={Margins.bottom8}>Restore</Heading>
+                    <Paragraph className={Margins.bottom8}>
+                        Replaces your current setup with the one in a backup, then asks to restart. You can undo it once.
+                    </Paragraph>
+                    <Flex gap="8px">
+                        <Button variant="secondary" onClick={() => uploadSettingsBackup()}>Choose a backup</Button>
+                        {canUndo && <Button variant="secondary" onClick={() => undoRestore()}>Undo the last restore</Button>}
+                    </Flex>
+                </section>
+
                 <Card variant="warning">
-                    <Heading tag="h4">Warning</Heading>
-                    <Paragraph>Importing a settings file will overwrite your current settings.</Paragraph>
+                    <Paragraph>
+                        Keep backups to yourself. Templates, reminders and your Privacy Mode list can contain private things, and a backup from someone else can change how {CLIENT_NAME} looks and works.
+                    </Paragraph>
                 </Card>
-
-                <Paragraph size="md" className={Margins.bottom8}>
-                    You can import and export your Vencord settings as a JSON file.
-                    This allows you to easily transfer your settings to another device,
-                    or recover your settings after reinstalling Vencord or Discord.
-                </Paragraph>
-
-                <Heading tag="h4">Settings Export contains:</Heading>
-                <Text size="md" className={Margins.bottom8}>
-                    <ul>
-                        <li>&mdash; Custom QuickCSS</li>
-                        <li>&mdash; Theme Links</li>
-                        <li>&mdash; Plugin Settings</li>
-                    </ul>
-                </Text>
-
-                <Flex>
-                    <Button onClick={() => uploadSettingsBackup()}>
-                        Import Settings
-                    </Button>
-                    <Button onClick={downloadSettingsBackup}>
-                        Export Settings
-                    </Button>
-                </Flex>
             </Flex>
-        </SettingsTab >
+        </SettingsTab>
     );
 }
 

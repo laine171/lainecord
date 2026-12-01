@@ -17,6 +17,8 @@ function activateBlob(blob: Blob | null | undefined) {
 
 export const getWallpaperUrl = () => Settings.glassTheme.wallpaper ? url : null;
 
+export const getWallpaperBlob = () => DataStore.get<Blob>(KEY);
+
 export async function loadWallpaper() {
     if (!url) activateBlob(await DataStore.get<Blob>(KEY));
 }

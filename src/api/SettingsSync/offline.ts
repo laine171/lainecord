@@ -4,17 +4,20 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import * as DataStore from "@api/DataStore";
+import { getWallpaperBlob, setWallpaper } from "@api/GlassThemes/wallpaper";
 import { PlainSettings } from "@api/Settings";
-import { CLIENT_NAME } from "@shared/branding";
+import { CLIENT_NAME, CLIENT_VERSION } from "@shared/branding";
 import { Logger } from "@utils/Logger";
+import { promptToRestart } from "@utils/promptToRestart";
 import { chooseFile, saveFile } from "@utils/web";
 import { moment, showToast } from "@webpack/common";
 
 const toastSuccess = () =>
-    showToast({ text: "Settings successfully imported. Restart to apply changes!", variant: "success" });
+    promptToRestart("relaunch", { title: "Backup restored", subtitle: "Restart to use it. Calls will drop." });
 
 const toastFailure = (err: any) =>
-    showToast({ text: `Failed to import settings: ${String(err)}`, variant: "critical" });
+    showToast({ text: err instanceof Error ? err.message : "The backup couldn't be restored.", variant: "critical" });
 
 const logger = new Logger("SettingsSync:Offline", "#39b7e0");
 
@@ -33,33 +36,84 @@ function isSafeObject(obj: any) {
     return true;
 }
 
-export async function importSettings(data: string) {
+const MAX_SIZE = 40 * 1024 * 1024;
+const UNDO_KEY = "Backup_beforeRestore";
+
+const toDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+});
+
+function readWallpaper(value: unknown): File | null {
+    const match = typeof value === "string" && /^data:(image\/(?:png|jpeg|webp|gif|avif|bmp));base64,([A-Za-z0-9+/=]+)$/.exec(value);
+    if (!match) return null;
+    const bytes = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
+    return new File([bytes], "wallpaper", { type: match[1] });
+}
+
+export async function importSettings(data: string, keepUndo = true) {
+    if (data.length > MAX_SIZE) throw new Error("This file is too big to be a backup.");
+
+    let parsed: any;
     try {
-        var parsed = JSON.parse(data);
-    } catch (err) {
-        console.log(data);
-        throw new Error("Failed to parse JSON: " + String(err));
+        parsed = JSON.parse(data);
+    } catch {
+        throw new Error("This isn't a backup file.");
     }
 
-    if (!isSafeObject(parsed))
-        throw new Error("Unsafe Settings");
+    const isObject = (value: any) => value !== null && typeof value === "object" && !Array.isArray(value);
+    if (!isObject(parsed) || !isObject(parsed.settings) || !isObject(parsed.settings.plugins) || typeof parsed.quickCss !== "string")
+        throw new Error(`This isn't a ${CLIENT_NAME} backup.`);
+    if (!isSafeObject(parsed)) throw new Error("This backup isn't safe to use.");
 
-    if ("settings" in parsed && "quickCss" in parsed) {
-        Object.assign(PlainSettings, parsed.settings);
-        await VencordNative.settings.set(parsed.settings);
-        await VencordNative.quickCss.set(parsed.quickCss);
-    } else
-        throw new Error(`Invalid Settings. Is this even a ${CLIENT_NAME} Settings file?`);
+    const wallpaper = readWallpaper(parsed.wallpaper);
+    const before = keepUndo ? await exportSettings({ minify: true }) : null;
+
+    // First the wallpaper, because it also changes a setting
+    await setWallpaper(wallpaper);
+    if (isObject(parsed.settings.glassTheme)) parsed.settings.glassTheme.wallpaper = !!wallpaper;
+
+    // Somebody may be streaming right now
+    if (PlainSettings.plugins.PrivacyMode?.active) (parsed.settings.plugins.PrivacyMode ??= { enabled: true }).active = true;
+
+    Object.assign(PlainSettings, parsed.settings);
+    await VencordNative.settings.set(parsed.settings);
+    await VencordNative.quickCss.set(parsed.quickCss);
+
+    if (before) await DataStore.set(UNDO_KEY, before);
+    else await DataStore.del(UNDO_KEY);
 }
 
 export async function exportSettings({ minify }: { minify?: boolean; } = {}) {
     const settings = VencordNative.settings.get();
     const quickCss = await VencordNative.quickCss.get();
-    return JSON.stringify({ settings, quickCss }, null, minify ? undefined : 4);
+    const blob = settings.glassTheme?.wallpaper ? await getWallpaperBlob() : null;
+    return JSON.stringify({
+        version: CLIENT_VERSION,
+        settings,
+        quickCss,
+        wallpaper: blob ? await toDataUrl(blob) : undefined
+    }, null, minify ? undefined : 4);
+}
+
+export const hasUndo = async () => !!await DataStore.get(UNDO_KEY);
+
+export async function undoRestore() {
+    const before = await DataStore.get<string>(UNDO_KEY);
+    if (!before) return;
+    try {
+        await importSettings(before, false);
+        promptToRestart("relaunch", { title: "Your setup from before is back", subtitle: "Restart to use it. Calls will drop." });
+    } catch (err) {
+        logger.error(err);
+        toastFailure(err);
+    }
 }
 
 export async function downloadSettingsBackup() {
-    const filename = `${CLIENT_NAME.toLowerCase()}-settings-backup-${moment().format("YYYY-MM-DD")}.json`;
+    const filename = `${CLIENT_NAME.toLowerCase()}-backup-${moment().format("YYYY-MM-DD")}.json`;
     const backup = await exportSettings();
     const data = new TextEncoder().encode(backup);
 
@@ -74,7 +128,7 @@ export async function uploadSettingsBackup(showToast = true): Promise<void> {
     if (IS_DISCORD_DESKTOP) {
         const [file] = await DiscordNative.fileManager.openFiles({
             filters: [
-                { name: `${CLIENT_NAME} Settings Backup`, extensions: ["json"] },
+                { name: `${CLIENT_NAME} backup`, extensions: ["json"] },
                 { name: "all", extensions: ["*"] }
             ]
         });

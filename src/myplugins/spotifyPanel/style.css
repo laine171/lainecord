@@ -107,6 +107,51 @@
     background: rgb(255 255 255 / 0.1);
 }
 
+.vc-spot-song-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vc-spot-song-row .vc-spot-song {
+    flex: 1;
+}
+
+.vc-spot-talk {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: auto -4px 4px;
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: rgb(255 255 255 / 0.1);
+}
+
+.vc-spot-talk-switch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.vc-spot-talk-switch i {
+    flex: none;
+    width: 46px;
+    height: 28px;
+    border-radius: 99px;
+    background: radial-gradient(circle at 14px 50%, #fff 11.500px, transparent 12px), rgb(255 255 255 / 0.25);
+}
+
+.vc-spot-talk-switch[aria-checked="true"] i {
+    background: radial-gradient(circle at 32px 50%, #fff 11.500px, transparent 12px), #2fb552;
+}
+
 .vc-spot-song {
     display: flex;
     flex-direction: column;

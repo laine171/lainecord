@@ -7,7 +7,9 @@
 import "./style.css";
 
 import { classNameFactory } from "@utils/css";
-import { useEffect, useReducer, useRef, useState, useStateFromStores } from "@webpack/common";
+import { insertTextIntoChatInputBox } from "@utils/discord";
+import { findByPropsLazy } from "@webpack";
+import { MediaEngineStore, useEffect, useReducer, useRef, useState, useStateFromStores } from "@webpack/common";
 import type { ReactNode } from "react";
 
 import { formatTime } from "../voiceIsland/parts";
@@ -16,6 +18,7 @@ import * as api from "./api";
 import { settings } from "./settings";
 
 const cl = classNameFactory("vc-spot-");
+const AudioActions = findByPropsLazy("toggleSelfMute", "toggleSelfDeaf");
 
 const ICONS = {
     play: "M8 5.500v13l10.500-6.500z",
@@ -34,7 +37,8 @@ const ICONS = {
     grow: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
     close: "M6 6l12 12M18 6L6 18",
     add: "M12 5v14M5 12h14",
-    back: "M15 5l-7 7 7 7"
+    back: "M15 5l-7 7 7 7",
+    share: "M12 15V4M8 7.500L12 4l4 3.500M6 11H5v9h14v-9h-1"
 };
 
 function Icon({ name, size = 20, fill }: { name: keyof typeof ICONS; size?: number; fill?: boolean; }) {
@@ -236,6 +240,25 @@ function Search({ run, onOpen }: { run: Run; onOpen(item: api.Item): void; }) {
     );
 }
 
+/** Discord's own feature. It lowers every other app, and only on Windows */
+function TalkOver() {
+    const on = useStateFromStores([MediaEngineStore], () => MediaEngineStore.getAttenuateWhileSpeakingOthers());
+    const amount = useStateFromStores([MediaEngineStore], () => MediaEngineStore.getAttenuation());
+    const set = (others: boolean, strength: number) => AudioActions.setAttenuation(strength, MediaEngineStore.getAttenuateWhileSpeakingSelf(), others);
+    return (
+        <div className={cl("talk")}>
+            <button type="button" role="switch" aria-checked={on} className={cl("talk-switch")} onClick={() => set(!on, amount || 60)}>
+                <span className={cl("titles")}>
+                    <b>Lower music while others talk</b>
+                    <small>In calls, for all other apps too</small>
+                </span>
+                <i />
+            </button>
+            {on && <Slider label="How much" value={amount} max={100} text={`${Math.round(amount)}%`} onCommit={v => set(true, v)} />}
+        </div>
+    );
+}
+
 function Devices({ run }: { run: Run; }) {
     const { data, error, reload } = useAsync(api.getDevices, []);
     if (error) return <Hint>{error}</Hint>;
@@ -296,9 +319,15 @@ function NowPlaying({ player, run }: { player: Player; run: Run; }) {
     return (
         <div className={cl("now")}>
             {track.album?.image?.url ? <img className={cl("art")} data-playing={playing} src={track.album.image.url} alt="" draggable={false} /> : <span className={cl("art", "no-art")}><Icon name="music" size={56} /></span>}
-            <div className={cl("song")}>
-                <strong>{track.name}</strong>
-                <span>{track.artists.map(a => a.name).join(", ")}</span>
+            <div className={cl("song-row")}>
+                <div className={cl("song")}>
+                    <strong>{track.name}</strong>
+                    <span>{track.artists.map(a => a.name).join(", ")}</span>
+                </div>
+                {!track.isLocal && /^[A-Za-z0-9]+$/.test(track.id ?? "") && <Button icon="share" label="Put link in chat box" onClick={() => {
+                    insertTextIntoChatInputBox(`https://open.spotify.com/track/${track.id} `);
+                    run(Promise.resolve(), "Link is in the chat box");
+                }} />}
             </div>
             <div>
                 <Slider label="Position" value={position} max={track.duration} text={formatTime(position)} onCommit={v => run(api.seek(v))} />
@@ -430,7 +459,7 @@ export function Panel({ onClose }: { onClose(): void; }) {
                 {tab === "queue" && <Queue run={run} trackId={player.track?.id} />}
                 {tab === "search" && <Search run={run} onOpen={setDetail} />}
                 {tab === "library" && <Playlists run={run} onOpen={setDetail} />}
-                {tab === "devices" && <Devices run={run} />}
+                {tab === "devices" && <><Devices run={run} /><TalkOver /></>}
             </div>
             {detail && <div className={cl("body")} key={detail.uri}><Detail source={detail} run={run} current={player.track?.id} /></div>}
             {tab !== "now" && player.track && (

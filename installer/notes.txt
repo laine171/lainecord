@@ -1,1 +1,4 @@
-Spotify player: press Ctrl+Shift+J or the note above your servers. Search, queue, playlists and a mini player without leaving Discord
+Jump to unread: press Alt+U to go to your next unread conversation
+Share songs: put the current song's link in the chat box from the Spotify player
+Lower music while others talk: a switch under Devices in the Spotify player
+Better backups: one file with your themes, wallpaper, pins, templates and more, and you can undo a restore
