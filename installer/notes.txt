@@ -1,3 +1,4 @@
+Fixed: settings could stop being saved after some features changed something
 The Lobby: your friends as a little world on the Friends page. Press Alt+L to see it big
 Avatars: make your own character, share it with friends on Lainecord, and send stickers of it
 Spotlight: press Ctrl+Space to find any chat, start timers, play music and switch themes

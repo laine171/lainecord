@@ -43,6 +43,29 @@ interface ProxyContext<T extends object = any> {
 }
 
 /**
+ * Copies like [...store.list, item] still contain proxies. Those can't be sent to the main process,
+ * so one of them would keep every setting from being saved.
+ */
+function unwrapProxies(value: any, seen = new Set<object>()): any {
+    if (typeof value !== "object" || value === null) return value;
+    let raw = value[SYM_IS_PROXY] ? value[SYM_GET_RAW_TARGET] : value;
+    if (seen.has(raw)) return raw;
+    seen.add(raw);
+
+    const proto = Object.getPrototypeOf(raw);
+    if (Array.isArray(raw) || proto === Object.prototype || proto === null) {
+        for (const key of Object.keys(raw)) {
+            const inner = raw[key];
+            const plain = unwrapProxies(inner, seen);
+            if (plain === inner) continue;
+            if (Object.isFrozen(raw)) raw = Array.isArray(raw) ? [...raw] : { ...raw };
+            raw[key] = plain;
+        }
+    }
+    return raw;
+}
+
+/**
  * The SettingsStore allows you to easily create a mutable store that
  * has support for global and path-based change listeners.
  */
@@ -91,9 +114,7 @@ export class SettingsStore<T extends object> {
                 return v;
             },
             set(target, key: string, value) {
-                if (value?.[SYM_IS_PROXY]) {
-                    value = value[SYM_GET_RAW_TARGET];
-                }
+                value = unwrapProxies(value);
 
                 if (target[key] === value) {
                     return true;

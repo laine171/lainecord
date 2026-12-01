@@ -234,7 +234,13 @@ export const SettingsStore = new SettingsStoreClass(settings, {
 
 if (!IS_REPORTER) {
     SettingsStore.addGlobalChangeListener((_, path) => {
-        VencordNative.settings.set(SettingsStore.plain, path);
+        try {
+            VencordNative.settings.set(SettingsStore.plain, path);
+        } catch (e) {
+            // Something in there can't be sent as it is. Saving a plain copy beats saving nothing
+            logger.error("Failed to save settings as they are", path, e);
+            VencordNative.settings.set(JSON.parse(JSON.stringify(SettingsStore.plain)), path);
+        }
     });
 }
 
