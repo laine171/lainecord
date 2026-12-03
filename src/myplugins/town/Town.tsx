@@ -19,6 +19,7 @@ import { hash } from "../lobby/hash";
 import { getLobby } from "../lobby/people";
 import { drawRoom, Guest, ROOM_H, ROOM_W } from "../lobby/room/drawRoom";
 import { getMyRoom, getRoomOf, openMyRoom } from "../lobby/room/RoomSheet";
+import { FLOOR, getFreeSpot, nearestSeat, seatPose, SeatSpot, step } from "../lobby/room/space";
 import { canSeeUser, onPrivacyChange } from "../privacyMode/state";
 import { getName } from "../voiceIsland/parts";
 import { drawMap, drawTown, getCamera, Scene, toWorld } from "./art";
@@ -64,8 +65,6 @@ export const getFriends = (): Friend[] => getLobby().people.filter(p => !p.me).s
 
 const EMOTES: Record<string, Emote> = { 1: "wave", 2: "dance", 3: "heart", 4: "sit" };
 const MOVES: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-/** The floor of a room */
-const FLOOR = { left: 46, right: ROOM_W - 46, top: 312, bottom: ROOM_H - 26 };
 
 function Minimap({ game }: { game: Game; }) {
     const ref = useRef<HTMLCanvasElement>(null);
@@ -93,6 +92,7 @@ function Town({ close }: { close(): void; }) {
     const g = current = game.current;
     /** Where you are in a room */
     const inRoom = useRef({ x: ROOM_W / 2, y: 420, facing: 1, walking: false });
+    const seat = useRef<SeatSpot | null>(null);
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -167,7 +167,9 @@ function Town({ close }: { close(): void; }) {
             else if (e.repeat) {
                 // Nothing else may happen again and again
             } else if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") {
-                if (g.inside) leaveIfAtDoor();
+                if (g.inside) {
+                    if (!toggleSeat()) leaveIfAtDoor();
+                }
                 else g.interact();
             } else if (EMOTES[e.key]) g.doEmote(EMOTES[e.key]);
             else if (e.code === "KeyB") g.panel = "bag";
@@ -205,6 +207,21 @@ function Town({ close }: { close(): void; }) {
         openPrivateChannel(near.id);
     }
 
+    /** Sits down on what is close, or gets up again */
+    function toggleSeat() {
+        const room = g.inside === "home" ? getMyRoom() : g.inside ? getRoomOf(g.inside.id) : null;
+        if (!room) return false;
+        if (seat.current) {
+            Object.assign(inRoom.current, getFreeSpot(room, seat.current));
+            seat.current = null;
+            return true;
+        }
+        const near = nearestSeat(room, inRoom.current);
+        if (!near) return false;
+        seat.current = near;
+        return true;
+    }
+
     function leaveIfAtDoor() {
         if (inRoom.current.y > FLOOR.bottom - 40) g.back();
     }
@@ -239,20 +256,29 @@ function Town({ close }: { close(): void; }) {
         const drawInside = (now: number, dt: number) => {
             const { inside } = g, at = inRoom.current;
             if (!inside) return;
-            if (!wasInside) Object.assign(at, { x: ROOM_W / 2, y: FLOOR.bottom - 6, facing: 1 });
             const room = inside === "home" ? getMyRoom() : getRoomOf(inside.id);
             if (!room) return void g.back();
+            if (!wasInside) {
+                Object.assign(at, getFreeSpot(room, { x: ROOM_W / 2, y: FLOOR.bottom - 6 }), { facing: 1 });
+                seat.current = null;
+            }
             const { x, y, run } = g.input;
-            const step = SPEED[g.save.boots] * (run ? 1.45 : 1) * dt, length = Math.hypot(x, y) || 1;
+            const speed = SPEED[g.save.boots] * (run ? 1.45 : 1) * dt, length = Math.hypot(x, y) || 1;
             at.walking = !!(x || y) && !g.panel;
             if (at.walking) {
-                at.x = Math.max(FLOOR.left, Math.min(FLOOR.right, at.x + x / length * step));
-                at.y = Math.max(FLOOR.top, Math.min(FLOOR.bottom, at.y + y / length * step * 0.7));
+                // Getting up first, next to the seat
+                if (seat.current) {
+                    Object.assign(at, getFreeSpot(room, seat.current));
+                    seat.current = null;
+                }
+                Object.assign(at, step(room, at, { x: at.x + x / length * speed, y: at.y + y / length * speed * 0.7 }));
                 if (x) at.facing = x;
             }
-            const guests: Guest[] = [{ avatar: getMyLook(), x: at.x, y: at.y, pose: { walking: at.walking, facing: at.facing, waving: g.me.emote === "wave", dancing: g.me.emote === "dance", sitting: g.me.emote === "sit", mood: g.me.emote === "heart" ? "love" : "normal" } }];
+            const s = seat.current;
+            const guests: Guest[] = [{ avatar: getMyLook(), x: s?.x ?? at.x, y: s?.y ?? at.y, lift: s?.lift, pose: { walking: at.walking, facing: at.facing, waving: g.me.emote === "wave", dancing: g.me.emote === "dance", sitting: g.me.emote === "sit", mood: g.me.emote === "heart" ? "love" : "normal", ...seatPose(s) } }];
             // At home unless they are out in town
-            if (inside !== "home" && !g.folk.some(f => f.id === inside.id)) guests.push({ avatar: getAvatar(inside.id, false) ?? getDefault(inside.id), x: ROOM_W * 0.38, y: 380, name: inside.name, pose: { mood: "happy", facing: at.x < ROOM_W * 0.38 ? -1 : 1 } });
+            const host = getFreeSpot(room, { x: ROOM_W * 0.38, y: 380 });
+            if (inside !== "home" && !g.folk.some(f => f.id === inside.id)) guests.push({ avatar: getAvatar(inside.id, false) ?? getDefault(inside.id), x: host.x, y: host.y, name: inside.name, pose: { mood: "happy", facing: at.x < host.x ? -1 : 1 } });
             ctx.fillStyle = "#14111d";
             ctx.fillRect(0, 0, width, height);
             const k = Math.min((width - 40) / ROOM_W, (height - 130) / ROOM_H);
@@ -281,7 +307,10 @@ function Town({ close }: { close(): void; }) {
                 wasInside = !!g.inside;
                 const near = g.getNear();
                 const atDoor = g.inside && inRoom.current.y > FLOOR.bottom - 40;
-                const label = g.fishing ? g.fishing.phase === "show" ? "Nice" : g.fishing.phase === "bite" ? "Now!" : "Wait for it" : g.inside ? atDoor ? "Leave" : "" : near?.label ?? "";
+                const insideRoom = g.inside === "home" ? getMyRoom() : g.inside ? getRoomOf(g.inside.id) : null;
+                const seatNear = insideRoom && !seat.current ? nearestSeat(insideRoom, inRoom.current) : null;
+                const insideLabel = seat.current ? "Get up" : seatNear ? seatNear.lie ? "Lie down" : "Sit down" : atDoor ? "Leave" : "";
+                const label = g.fishing ? g.fishing.phase === "show" ? "Nice" : g.fishing.phase === "bite" ? "Now!" : "Wait for it" : g.inside ? insideLabel : near?.label ?? "";
                 const friend = near?.kind === "person" && !near.id.startsWith("town-") ? near.id : null;
                 const key = `${label} ${friend}`;
                 if (key !== promptKey) {
@@ -345,7 +374,7 @@ function Town({ close }: { close(): void; }) {
             <div className="vc-town-tools">
                 {g.inside === "home" && button("Decorate", "🛋️", () => {
                     close();
-                    setTimeout(openMyRoom);
+                    setTimeout(() => openMyRoom(toggleTown));
                 })}
                 {g.inside && button("Leave", "🚪", () => g.back())}
                 {button("Bag", "🎒", () => open("bag"))}
@@ -360,7 +389,7 @@ function Town({ close }: { close(): void; }) {
             </div>
             {prompt && !g.panel && (
                 <div className="vc-town-prompt">
-                    <button type="button" data-hot={prompt.label === "Now!"} onMouseDown={e => e.preventDefault()} onClick={() => g.inside ? leaveIfAtDoor() : g.interact()}><kbd>E</kbd> {prompt.label}</button>
+                    <button type="button" data-hot={prompt.label === "Now!"} onMouseDown={e => e.preventDefault()} onClick={() => g.inside ? toggleSeat() || leaveIfAtDoor() : g.interact()}><kbd>E</kbd> {prompt.label}</button>
                     {prompt.friend && <button type="button" onMouseDown={e => e.preventDefault()} onClick={messageNear}><kbd>M</kbd> Message</button>}
                 </div>
             )}

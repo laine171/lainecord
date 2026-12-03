@@ -17,13 +17,13 @@ export type Found =
     | { kind: "game"; game: Game; };
 
 const THEME = /LAINE1-[A-Za-z0-9+/]{8,260}/;
-const ALL = /(?:lainecord:[0-9a-z]+|laineroom:[0-9a-z]+|lainegame:[0-9a-z-]+|LAINE1-[A-Za-z0-9+/]+)/gi;
+const ALL = /(?:lainecord:[0-9a-z]+|laineroom2?:[0-9a-z]+|lainegame:[0-9a-z-]+|LAINE1-[A-Za-z0-9+/]+)/gi;
 /** What the buttons put in front of a code */
 const INTRO = /^(?:my (?:avatar|room|theme):|(?:tic-tac-toe|connect 4|chess|rock paper scissors),? (?:want to play\?|move \d+))?$/i;
 
 /** The first code in a message, and whether there is anything else to read in it */
 export function findCard(text: unknown): { found: Found; only: boolean; } | null {
-    if (typeof text !== "string" || text.length > 4000 || !/laine(?:cord|room|game):|LAINE1-/i.test(text)) return null;
+    if (typeof text !== "string" || text.length > 4000 || !/laine(?:cord|room2?|game):|LAINE1-/i.test(text)) return null;
     let found: Found | null = null;
     const game = findGame(text);
     if (game) found = { kind: "game", game };

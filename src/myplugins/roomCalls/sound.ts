@@ -10,6 +10,8 @@ import { OptionType } from "@utils/types";
 import { MediaEngineStore, RTCConnectionStore, SelectedChannelStore, UserStore, VoiceStateStore } from "@webpack/common";
 
 import { ROOM_H, ROOM_W } from "../lobby/room/drawRoom";
+import type { Room } from "../lobby/room/room";
+import { FLOOR, getFreeSpot, SeatSpot } from "../lobby/room/space";
 
 /*
  * Moves people around in what you hear. This goes straight to the running call, next to the volume Discord saves
@@ -40,7 +42,8 @@ export const settings = definePluginSettings({
     }
 });
 
-export const FLOOR = { left: 40, right: ROOM_W - 40, top: 305, bottom: ROOM_H - 40 };
+// The same floor as everywhere else in rooms
+export { FLOOR };
 const NEAR = 110, FAR = 560;
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, Number.isFinite(n) ? n : min));
@@ -127,8 +130,24 @@ export function apply(force = false) {
 
 const changed = () => listeners.forEach(f => f());
 
-export function moveTo(id: string, spot: Spot) {
-    spots.set(id, clampSpot(spot));
+/** Who sits on what. Moving gets them up again */
+const seats = new Map<string, SeatSpot>();
+export const getSeatOf = (id: string) => seats.get(id) ?? null;
+
+export function sitDown(id: string, seat: SeatSpot) {
+    seats.set(id, seat);
+    spots.set(id, { x: seat.x, y: seat.y });
+    changed();
+    timer ??= setTimeout(() => {
+        timer = undefined;
+        apply();
+    }, 60);
+}
+
+/** With a room, nobody ends up inside of its furniture */
+export function moveTo(id: string, spot: Spot, room?: Room) {
+    seats.delete(id);
+    spots.set(id, room ? getFreeSpot(room, spot) : clampSpot(spot));
     changed();
     // Dragging moves a lot of times each second
     timer ??= setTimeout(() => {
@@ -163,6 +182,7 @@ export function stopSound() {
 /** Back to where everyone stands at first */
 export function resetSpots() {
     spots.clear();
+    seats.clear();
     apply();
     changed();
 }
@@ -170,6 +190,7 @@ export function resetSpots() {
 function endCall() {
     stopSound();
     spots.clear();
+    seats.clear();
 }
 
 export function onCallChange() {

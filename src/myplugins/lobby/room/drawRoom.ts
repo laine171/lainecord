@@ -6,6 +6,7 @@
 
 import { drawAvatar, drawPet, heart, Pose, star } from "../avatar/drawAvatar";
 import { Avatar, COLORS } from "../avatar/options";
+import { NEW_DRAW, NEW_SIZES } from "./drawItems";
 import { ItemId, ITEMS, Placed, Room } from "./room";
 
 type Ctx = CanvasRenderingContext2D;
@@ -53,7 +54,7 @@ function glow(ctx: Ctx, x: number, y: number, r: number, color: string, alpha: n
 const shadow = (ctx: Ctx, rx: number, ry = rx * 0.2) => oval(ctx, 0, 2, rx, ry, "rgb(0 0 0 / 0.2)");
 
 /** Everything stands on, or hangs around, 0, 0 */
-const DRAW: Record<ItemId, (ctx: Ctx, c: string, time: number) => void> = {
+const OLD_DRAW: Record<string, (ctx: Ctx, c: string, time: number) => void> = {
     bed(ctx, c) {
         shadow(ctx, 82, 14);
         box(ctx, -80, -74, 160, 46, 14, "#8a6248");
@@ -403,6 +404,8 @@ const DRAW: Record<ItemId, (ctx: Ctx, c: string, time: number) => void> = {
     }
 };
 
+const DRAW = { ...OLD_DRAW, ...NEW_DRAW } as Record<ItemId, (ctx: Ctx, c: string, time: number) => void>;
+
 export function getPosition({ type, x, y }: Placed) {
     const { kind } = ITEMS[type];
     const px = 40 + x / 35 * (ROOM_W - 80);
@@ -417,11 +420,60 @@ export function toGrid(kind: string, px: number, py: number) {
     return { x, y };
 }
 
+/** A pattern over the wall color, a bit lighter or darker than it */
+function wallpaper(ctx: Ctx, pattern: number, wall: string) {
+    if (!pattern) return;
+    const ink = shade(wall, -0.1), light = shade(wall, 0.22);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, ROOM_W, WALL - 12);
+    ctx.clip();
+    for (let y = 0, row = 0; y < WALL; y += 40, row++) for (let x = (row % 2) * 20; x < ROOM_W + 40; x += 40) {
+        if (pattern === 2) oval(ctx, x, y + 20, 4, 4, light);
+        else if (pattern === 3) heart(ctx, x, y + 20, 6, light);
+        else if (pattern === 4) star(ctx, x, y + 20, 5, light);
+        else if (pattern === 8 && row % 2 === 0 && x % 120 < 40) {
+            oval(ctx, x, y + 22, 22, 8, light);
+            oval(ctx, x + 10, y + 16, 12, 9, light);
+        }
+    }
+    if (pattern === 1) for (let x = 0; x < ROOM_W; x += 36) box(ctx, x, 0, 16, WALL, 0, ink);
+    if (pattern === 5) for (let y = 0; y < WALL; y += 30) for (let x = (y / 30) % 2 * 30; x < ROOM_W; x += 60) box(ctx, x, y, 30, 30, 0, ink);
+    if (pattern === 6) for (let y = 0, row = 0; y < WALL; y += 24, row++) for (let x = row % 2 ? -26 : 0; x < ROOM_W; x += 52) {
+        box(ctx, x + 1.5, y + 1.5, 49, 21, 2, row % 3 ? ink : shade(wall, -0.16));
+    }
+    if (pattern === 7) {
+        box(ctx, 0, WALL * 0.5, ROOM_W, WALL * 0.5, 0, shade(wall, -0.12));
+        for (let x = 0; x < ROOM_W; x += 48) box(ctx, x, WALL * 0.5, 3, WALL * 0.5, 0, shade(wall, -0.22));
+        box(ctx, 0, WALL * 0.5 - 6, ROOM_W, 8, 0, light);
+    }
+    ctx.restore();
+}
+
 function floor(ctx: Ctx, style: number) {
-    const base = ["#d9a873", "#7a5238", "#c9bfd6", "#e9eef2", "#79c56f", "#dfeafc"][style];
+    const base = ["#d9a873", "#7a5238", "#c9bfd6", "#e9eef2", "#79c56f", "#dfeafc", "#eceaf0", "#f4f1f8", "#f6b3cf", "#a9a7ad", "#eacda4"][style] ?? "#d9a873";
     ctx.fillStyle = base;
     ctx.fillRect(0, WALL, ROOM_W, ROOM_H - WALL);
-    if (style < 2) for (let i = 0; i < 6; i++) {
+    if (style === 6) for (let i = 0; i < 9; i++) line(ctx, "rgb(150 150 170 / 0.28)", 1.5, () => {
+        const x = (i * 157) % ROOM_W;
+        ctx.moveTo(x, WALL + 8);
+        ctx.bezierCurveTo(x + 40, WALL + 50, x - 20, WALL + 100, x + 60, ROOM_H);
+    });
+    if (style === 7) {
+        // A checkered floor, with rows getting bigger towards the front
+        let y = WALL;
+        for (let row = 0; y < ROOM_H; row++) {
+            const h = 14 + row * 5, size = 48 + row * 14;
+            for (let k = -1; k * size < ROOM_W + size; k++) if ((k + row) % 2) box(ctx, k * size + (ROOM_W % size) / 2, y, size, h, 0, "#2b2838");
+            y += h;
+        }
+    }
+    if (style === 8) for (let i = 0; i < 40; i++) oval(ctx, (i * 97) % ROOM_W, WALL + 14 + (i * 53) % 160, 3, 2, "rgb(255 255 255 / 0.35)");
+    if (style === 9) for (let i = 0; i < 4; i++) line(ctx, "rgb(0 0 0 / 0.08)", 1.5, () => {
+        ctx.moveTo(0, WALL + 22 + i * i * 12);
+        ctx.lineTo(ROOM_W, WALL + 22 + i * i * 12);
+    });
+    if (style < 2 || style === 10) for (let i = 0; i < 6; i++) {
         const y = WALL + i * i * 5.4;
         line(ctx, "rgb(0 0 0 / 0.1)", 1.5, () => {
             ctx.moveTo(0, y);
@@ -454,6 +506,8 @@ export interface Guest {
     avatar: Avatar;
     x: number;
     y: number;
+    /** How far up from the floor, for somebody on a seat */
+    lift?: number;
     pose?: Partial<Pose>;
     name?: string;
     /** A ring of light on the floor, for whoever talks */
@@ -474,6 +528,7 @@ export function drawRoom(ctx: Ctx, room: Room, time: number, guests: Guest[] = [
     g.addColorStop(1, shade(wall, -0.06));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, ROOM_W, WALL);
+    wallpaper(ctx, room.pattern ?? 0, wall);
     floor(ctx, room.floor);
     box(ctx, 0, WALL - 12, ROOM_W, 14, 0, "rgb(255 255 255 / 0.75)");
 
@@ -509,7 +564,7 @@ export function drawRoom(ctx: Ctx, room: Room, time: number, guests: Guest[] = [
                 oval(ctx, 0, 1, 34 * size, 11 * size, "rgb(70 230 130 / 0.35)");
                 oval(ctx, 0, 1, 27 * size, 8.5 * size, "rgb(70 230 130 / 0.5)");
             }
-            oval(ctx, 0, 1, 20, 6, "rgb(0 0 0 / 0.2)");
+            if (!guest.lift) oval(ctx, 0, 1, 20, 6, "rgb(0 0 0 / 0.2)");
 
             if (guest.avatar.pet) {
                 ctx.save();
@@ -517,6 +572,7 @@ export function drawRoom(ctx: Ctx, room: Room, time: number, guests: Guest[] = [
                 drawPet(ctx, guest.avatar.pet, time);
                 ctx.restore();
             }
+            ctx.translate(0, -(guest.lift ?? 0) / 1.25);
             drawAvatar(ctx, guest.avatar, { time, ...guest.pose });
             ctx.restore();
             if (!guest.name) return;
@@ -542,10 +598,12 @@ export function drawRoom(ctx: Ctx, room: Room, time: number, guests: Guest[] = [
     ctx.restore();
 }
 
-const SIZES: Partial<Record<ItemId, [x: number, y: number, w: number, h: number]>> = {
+const OLD_SIZES: Partial<Record<string, [x: number, y: number, w: number, h: number]>> = {
     bed: [-84, -80, 168, 88], sofa: [-86, -78, 172, 86], armchair: [-48, -84, 96, 92], desk: [-78, -116, 156, 122], books: [-54, -150, 108, 156], tv: [-68, -122, 136, 128], lamp: [-32, -144, 64, 150], plant: [-46, -106, 92, 112], cactus: [-34, -94, 68, 100], beanbag: [-52, -68, 104, 74],
     table: [-58, -72, 116, 78], arcade: [-34, -140, 68, 146], guitar: [-34, -144, 72, 150], fish: [-60, -108, 120, 114], gift: [-34, -70, 68, 76], fireplace: [-80, -130, 160, 136], roundRug: [-122, -38, 244, 76], rug: [-138, -30, 276, 60], heartRug: [-96, -38, 192, 76], window: [-58, -64, 116, 128], lights: [-174, -16, 348, 52], disco: [-34, -62, 68, 96], trophy: [-40, -88, 80, 94], throne: [-50, -156, 100, 162], wallShelf: [-60, -36, 120, 52]
 };
+
+const SIZES: Partial<Record<string, [x: number, y: number, w: number, h: number]>> = { ...OLD_SIZES, ...NEW_SIZES };
 
 /** In the item's own coordinates */
 export function getBounds(item: Placed) {

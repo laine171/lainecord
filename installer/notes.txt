@@ -1,3 +1,6 @@
+Room shop: 46 new things for your room, all free, for him, her or anyone. Plus wallpapers and floors
+Sit and lie down: click a chair, sofa or bed in a room. People walk around furniture now
+Decorate from a room call: there's a Decorate button
 Fixed: selected tabs, Add Friend, chat bubbles and cards stand out on light, colorful themes
 Fixed: server icons no longer grow into each other under the pointer
 Fixed: the Friends page scrolls all the way down below the lobby

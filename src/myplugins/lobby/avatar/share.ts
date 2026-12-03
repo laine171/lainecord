@@ -20,7 +20,7 @@ const isFriend = (id: unknown): id is string => typeof id === "string" && id !==
 
 /** Old things only fill gaps, so they don't replace something newer */
 export function readText(authorId: unknown, text: unknown, old = false) {
-    if (typeof text !== "string" || !/laine(?:cord|room):/i.test(text) || !isFriend(authorId)) return;
+    if (typeof text !== "string" || !/laine(?:cord|room2?):/i.test(text) || !isFriend(authorId)) return;
     const code = findCode(text);
     if (code && !(old && settings.store.people[authorId]?.own)) setPerson(authorId, code, true);
     const room = findRoomCode(text);

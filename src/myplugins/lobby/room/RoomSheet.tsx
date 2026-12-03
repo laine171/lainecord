@@ -6,7 +6,7 @@
 
 import { openSheet, SheetButton } from "@components/GlassSheet";
 import { copyWithToast, insertTextIntoChatInputBox } from "@utils/discord";
-import { SelectedChannelStore, useEffect, useRef, UserStore, useState } from "@webpack/common";
+import { SelectedChannelStore, useEffect, useMemo, useRef, UserStore, useState } from "@webpack/common";
 
 import { getName } from "../../voiceIsland/parts";
 import { COLORS } from "../avatar/options";
@@ -14,7 +14,8 @@ import { getAvatar, getDefault, getMine, settings } from "../avatar/store";
 import { pasteCode } from "../paste";
 import { isUnlocked, LOCKED_ITEMS, recordStat } from "../unlocks";
 import { drawItem, drawRoom, getPosition, Guest, itemAt, ROOM_H, ROOM_W, toGrid } from "./drawRoom";
-import { clampGrid, decodeRoom, DEFAULT_ROOM, encodeRoom, FLOORS, ITEMS, Kind, LIGHTS, MAX_ITEMS, Placed, Room } from "./room";
+import { clampGrid, decodeRoom, DEFAULT_ROOM, encodeRoom, FLOORS, getSeat, ITEMS, LIGHTS, MAX_ITEMS, PATTERNS, Placed, Room, Style } from "./room";
+import { getFreeSpot, Point, seatAt, seatPose,SeatSpot } from "./space";
 
 export const getMyRoom = (): Room => decodeRoom(settings.store.room) ?? DEFAULT_ROOM;
 export const getRoomOf = (id: string): Room | null => Object.hasOwn(settings.store.rooms, id) ? decodeRoom(settings.store.rooms[id]) : null;
@@ -50,14 +51,24 @@ function Thumb({ type, color, locked, label, onPick }: { type: number; color: nu
         if (ref.current) drawItem(ref.current, type, color);
     }, [type, color]);
     return (
-        <button type="button" aria-label={locked ? `${label}, locked: ${locked}` : label} title={locked ?? label} disabled={!!locked} onClick={onPick}>
+        <button type="button" aria-label={locked ? `${label}, locked: ${locked}` : `Add ${label}`} title={locked ?? label} disabled={!!locked} onClick={onPick}>
             <canvas ref={ref} width={120} height={120} aria-hidden />
+            <small>{label}</small>
             {locked && <span className="vc-lock">🔒</span>}
         </button>
     );
 }
 
-const TABS: [label: string, kinds: Kind[]][] = [["Furniture", ["floor"]], ["Wall", ["wall"]], ["Rugs and lights", ["rug", "ceiling"]], ["Room", []]];
+/** What the shop shows on each tab */
+const TABS: [label: string, show: (type: number) => boolean][] = [
+    ["Furniture", t => ITEMS[t].kind === "floor" && !getSeat(t)],
+    ["Seats and beds", t => !!getSeat(t)],
+    ["Wall", t => ITEMS[t].kind === "wall"],
+    ["Rugs", t => ITEMS[t].kind === "rug"],
+    ["Lights", t => ITEMS[t].kind === "ceiling"],
+    ["Room", () => false]
+];
+const STYLES: [label: string, style: Style | null][] = [["All", null], ["Male", "m"], ["Female", "f"], ["Unisex", "u"]];
 
 function Swatches({ label, value, onPick }: { label: string; value: number; onPick(i: number): void; }) {
     return (
@@ -71,6 +82,7 @@ function Editor({ close }: { close(): void; }) {
     const [room, setRoom] = useState<Room>(getMyRoom);
     const [selected, setSelected] = useState(-1);
     const [tab, setTab] = useState(0);
+    const [style, setStyle] = useState<Style | null>(null);
     const drag = useRef<{ dx: number; dy: number; } | null>(null);
     const item: Placed | undefined = room.items[selected];
     const me = UserStore.getCurrentUser()?.id ?? "0";
@@ -145,17 +157,25 @@ function Editor({ close }: { close(): void; }) {
                             <div className="vc-ava-tabs" role="tablist">
                                 {TABS.map(([label], i) => <button key={label} type="button" role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>{label}</button>)}
                             </div>
-                            {tab < 3 && (
-                                <div className="vc-room-items">
-                                    {ITEMS.map((it, type) => TABS[tab][1].includes(it.kind) && (
-                                        <Thumb key={it.id} type={type} color={16} label={it.label} locked={isUnlocked(LOCKED_ITEMS[it.id]) ? null : LOCKED_ITEMS[it.id]!.how} onPick={() => add(type)} />
-                                    ))}
-                                </div>
+                            {tab < 5 && (
+                                <>
+                                    <div className="vc-focus-chips" role="group" aria-label="Made for">
+                                        {STYLES.map(([label, value]) => <button key={label} type="button" aria-pressed={style === value} onClick={() => setStyle(value)}>{label}</button>)}
+                                        <small>Everything is free</small>
+                                    </div>
+                                    <div className="vc-room-items">
+                                        {ITEMS.map((it, type) => TABS[tab][1](type) && (!style || it.style === style) && (
+                                            <Thumb key={it.id} type={type} color={16} label={it.label} locked={isUnlocked(LOCKED_ITEMS[it.id as keyof typeof LOCKED_ITEMS]) ? null : LOCKED_ITEMS[it.id as keyof typeof LOCKED_ITEMS]!.how} onPick={() => add(type)} />
+                                        ))}
+                                    </div>
+                                </>
                             )}
-                            {tab === 3 && (
+                            {tab === 5 && (
                                 <>
                                     <b>Wall</b>
                                     <Swatches label="Wall" value={room.wall} onPick={wall => setRoom({ ...room, wall })} />
+                                    <b>Wallpaper</b>
+                                    <div className="vc-focus-chips">{PATTERNS.map((f, i) => <button key={f} type="button" aria-pressed={(room.pattern ?? 0) === i} onClick={() => setRoom({ ...room, pattern: i })}>{f}</button>)}</div>
                                     <b>Floor</b>
                                     <div className="vc-focus-chips">{FLOORS.map((f, i) => <button key={f} type="button" aria-pressed={room.floor === i} onClick={() => setRoom({ ...room, floor: i })}>{f}</button>)}</div>
                                     <b>Light</b>
@@ -193,25 +213,47 @@ function Editor({ close }: { close(): void; }) {
     );
 }
 
-export const openMyRoom = () => openSheet("Your room", "Friends can visit it once they have its code", close => <Editor close={close} />, undefined, "vc-room-sheet");
+/** Afterwards goes back to where it was opened from, like a room call */
+export const openMyRoom = (after?: () => void) => openSheet("Your room", "Pick anything from the shop. It's all free", close => <Editor close={() => {
+    close();
+    if (after) setTimeout(after, 30);
+}} />, undefined, "vc-room-sheet");
 
 function Visit({ id, room }: { id: string; room: Room; }) {
     const [waved, setWaved] = useState(false);
     const me = UserStore.getCurrentUser()?.id ?? "0";
     useEffect(() => recordStat("visits"), []);
+    const host = useMemo(() => getFreeSpot(room, { x: ROOM_W * 0.42, y: 396 }), [room]);
+    // Where you are, and what you sit on
+    const [at, setAt] = useState<Point>(() => getFreeSpot(room, { x: ROOM_W * 0.6, y: 418 }));
+    const [seat, setSeat] = useState<SeatSpot | null>(null);
     const guests: Guest[] = [
-        { avatar: getAvatar(id, false) ?? getDefault(id), x: ROOM_W * 0.42, y: 396, name: getName(id), pose: { waving: waved, mood: "happy", facing: 1 } },
-        { avatar: getMine() ?? getDefault(me), x: ROOM_W * 0.6, y: 418, name: "You", pose: { facing: -1, waving: waved } }
+        { avatar: getAvatar(id, false) ?? getDefault(id), x: host.x, y: host.y, name: getName(id), pose: { waving: waved, mood: "happy", facing: at.x < host.x ? -1 : 1 } },
+        { avatar: getMine() ?? getDefault(me), x: seat?.x ?? at.x, y: seat?.y ?? at.y, lift: seat?.lift, name: "You", pose: { facing: at.x > host.x ? -1 : 1, waving: waved, ...seatPose(seat) } }
     ];
     return (
         <>
-            <RoomView room={room} guests={guests} role="img" aria-label={`The room of ${getName(id)}`} />
+            <RoomView
+                room={room}
+                guests={guests}
+                role="application"
+                tabIndex={0}
+                aria-label={`The room of ${getName(id)}. Click somewhere to walk there, or on a seat to sit`}
+                style={{ cursor: "pointer" }}
+                onPointerDown={e => {
+                    const b = e.currentTarget.getBoundingClientRect();
+                    const p = { x: (e.clientX - b.left) / b.width * ROOM_W, y: (e.clientY - b.top) / b.height * ROOM_H };
+                    const sit = seatAt(room, p);
+                    setSeat(sit);
+                    if (!sit) setAt(getFreeSpot(room, p));
+                }}
+            />
             <div className="vc-sheet-row vc-sheet-end">
                 <SheetButton onClick={() => {
                     setWaved(true);
                     setTimeout(() => setWaved(false), 2500);
                 }}>Wave</SheetButton>
-                <SheetButton primary onClick={openMyRoom}>My room</SheetButton>
+                <SheetButton primary onClick={() => openMyRoom()}>My room</SheetButton>
             </div>
         </>
     );
