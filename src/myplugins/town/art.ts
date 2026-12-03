@@ -126,9 +126,8 @@ function ground(ctx: Ctx, p: Palette, s: Scene, see: (x: number, y: number, r: n
     // Again without the edge, so crossings have none
     for (const { points, width } of PATHS) line(ctx, p.path, width, () => points.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
 
-    for (let i = 0; i < 420; i++) {
-        const x = hash(`g${i}`) * WIDTH, y = 110 + hash(`h${i}`) * (HEIGHT - 130);
-        if (!see(x, y, 20) || TUFT_HIDDEN[i]) continue;
+    for (const { x, y, i } of TUFTS) {
+        if (!see(x, y, 20)) continue;
         if (i % 7 === 0 && p !== PALETTES.winter) {
             oval(ctx, x, y, 3.4, 3.4, COLORS[8 + i % 10]);
             oval(ctx, x, y, 1.5, 1.5, "#fff6d0");
@@ -175,7 +174,7 @@ function ground(ctx: Ctx, p: Palette, s: Scene, see: (x: number, y: number, r: n
     });
 }
 
-const TUFT_HIDDEN = Array.from({ length: 420 }, (_, i) => {
+const TUFT_HIDDEN: boolean[] = Array.from({ length: 420 }, (_, i) => {
     const p = { x: hash(`g${i}`) * WIDTH, y: 110 + hash(`h${i}`) * (HEIGHT - 130) };
     const lake = ((p.x - LAKE.x) / (LAKE.rx + 34)) ** 2 + ((p.y - LAKE.y) / (LAKE.ry + 30)) ** 2 < 1;
     const plaza = ((p.x - PLAZA.x) / (PLAZA.r + 16)) ** 2 + ((p.y - PLAZA.y) / (PLAZA.r * 0.64 + 16)) ** 2 < 1;
@@ -186,6 +185,10 @@ const TUFT_HIDDEN = Array.from({ length: 420 }, (_, i) => {
         }))
         || p.x > 1350 && p.x < 1630 && p.y > 335 && p.y < 520;
 });
+/** Where grass grows, worked out once instead of every frame */
+const TUFTS = TUFT_HIDDEN.flatMap((hidden, i) => hidden ? [] : [{ x: hash(`g${i}`) * WIDTH, y: 110 + hash(`h${i}`) * (HEIGHT - 130), i }]);
+/** Where each snowflake or leaf starts */
+const FLAKES = Array.from({ length: 90 }, (_, i) => ({ x: hash(`s${i}`), y: hash(`r${i}`), speed: 0.6 + hash(`q${i}`) * 0.7 }));
 
 function tree(ctx: Ctx, t: Tree, p: Palette, s: Scene, season: Season) {
     const { x, y, size } = t, sway = s.calm ? 0 : Math.sin(s.time * 0.9 + x) * 2;
@@ -545,17 +548,28 @@ export function drawTown(ctx: Ctx, game: Game, s: Scene, width: number, height: 
     for (const [, paint] of things.sort((a, b) => a[0] - b[0])) paint();
 
     // Weather, in the world so that it doesn't follow the camera
-    if (!s.calm && season !== "summer") for (let i = 0; i < 90; i++) {
-        const speed = season === "winter" ? 60 : 34, w = view.r - view.l, h = view.b - view.t;
-        const x = view.l + (hash(`s${i}`) * w + Math.sin(s.time * 0.7 + i) * 30 + s.time * 14 + 1e5 - view.l % w) % w;
-        const y = view.t + (hash(`r${i}`) * h + s.time * speed * (0.6 + hash(`q${i}`) * 0.7) + 1e5 - view.t % h) % h;
-        if (season === "winter") oval(ctx, x, y, 2.4 + i % 3, 2.4 + i % 3, "rgb(255 255 255 / 0.85)");
-        else if (i % 3 === 0) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(s.time * 1.5 + i);
-            oval(ctx, 0, 0, 6, 3, p.leaves[i % p.leaves.length]);
-            ctx.restore();
+    if (!s.calm && season !== "summer") {
+        // Snow is one shape, filled once
+        if (season === "winter") ctx.beginPath();
+        FLAKES.forEach((f, i) => {
+            const speed = season === "winter" ? 60 : 34, w = view.r - view.l, h = view.b - view.t;
+            const x = view.l + (f.x * w + Math.sin(s.time * 0.7 + i) * 30 + s.time * 14 + 1e5 - view.l % w) % w;
+            const y = view.t + (f.y * h + s.time * speed * f.speed + 1e5 - view.t % h) % h;
+            if (season === "winter") {
+                const size = 2.4 + i % 3;
+                ctx.moveTo(x + size, y);
+                ctx.ellipse(x, y, size, size, 0, 0, 7);
+            } else if (i % 3 === 0) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(s.time * 1.5 + i);
+                oval(ctx, 0, 0, 6, 3, p.leaves[i % p.leaves.length]);
+                ctx.restore();
+            }
+        });
+        if (season === "winter") {
+            ctx.fillStyle = "rgb(255 255 255 / 0.85)";
+            ctx.fill();
         }
     }
 
@@ -578,9 +592,10 @@ export function drawTown(ctx: Ctx, game: Game, s: Scene, width: number, height: 
         glow(FIRE.x, FIRE.y - 14, 190, "#ff8030", 0.5);
         glow(ARCADE.x, ARCADE.y - 100, 190, "#9a50ff", 0.4);
         glow(MARKET.x, MARKET.y - 60, 120, "#ffcf7a", 0.35);
-        if (!s.calm) for (let i = 0; i < 24; i++) {
+        // Nothing glows in the winter, so there's nothing to draw
+        if (!s.calm && season !== "winter") for (let i = 0; i < 24; i++) {
             const x = hash(`l${i}`) * WIDTH + Math.sin(s.time * 0.6 + i) * 40, y = 300 + hash(`m${i}`) * (HEIGHT - 400) + Math.cos(s.time * 0.5 + i * 2) * 24;
-            glow(x, y, 16, season === "summer" || season === "spring" ? "#d8ff7a" : "#ffffff", season === "winter" ? 0 : 0.5 + 0.4 * Math.sin(s.time * 2 + i));
+            glow(x, y, 16, season === "summer" || season === "spring" ? "#d8ff7a" : "#ffffff", 0.5 + 0.4 * Math.sin(s.time * 2 + i));
         }
         ctx.globalCompositeOperation = "source-over";
     }

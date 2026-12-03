@@ -16,7 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { flushSettings } from "@api/Settings";
+
 export function relaunch() {
+    // Quitting doesn't wait for anything
+    flushSettings();
     if (IS_DISCORD_DESKTOP)
         window.DiscordNative.app.relaunch();
     else if (IS_VESKTOP)

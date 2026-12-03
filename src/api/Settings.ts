@@ -232,17 +232,44 @@ export const SettingsStore = new SettingsStoreClass(settings, {
     }
 });
 
+/** Saving sends everything and writes the whole file, so quick changes in a row, like dragging a slider, are saved once */
+const SAVE_DELAY = 400, SAVE_LATEST = 2000;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let firstUnsaved = 0;
+let unsavedPath: string | undefined;
+
+function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+    firstUnsaved = 0;
+    const path = unsavedPath;
+    if (path === undefined) return;
+    unsavedPath = undefined;
+    try {
+        VencordNative.settings.set(SettingsStore.plain, path);
+    } catch (e) {
+        // Something in there can't be sent as it is. Saving a plain copy beats saving nothing
+        logger.error("Failed to save settings as they are", path, e);
+        VencordNative.settings.set(JSON.parse(JSON.stringify(SettingsStore.plain)), path);
+    }
+}
+
 if (!IS_REPORTER) {
     SettingsStore.addGlobalChangeListener((_, path) => {
-        try {
-            VencordNative.settings.set(SettingsStore.plain, path);
-        } catch (e) {
-            // Something in there can't be sent as it is. Saving a plain copy beats saving nothing
-            logger.error("Failed to save settings as they are", path, e);
-            VencordNative.settings.set(JSON.parse(JSON.stringify(SettingsStore.plain)), path);
-        }
+        unsavedPath = path;
+        const now = Date.now();
+        firstUnsaved ||= now;
+        clearTimeout(saveTimer);
+        // Never waits longer than that, even while something keeps changing
+        saveTimer = setTimeout(saveNow, Math.max(0, Math.min(SAVE_DELAY, firstUnsaved + SAVE_LATEST - now)));
     });
+    // Nothing is lost when reloading or closing
+    window.addEventListener("pagehide", saveNow);
+    window.addEventListener("beforeunload", saveNow);
 }
+
+/** Saves changes that are still waiting right away */
+export const flushSettings = saveNow;
 
 /**
  * Same as {@link Settings} but unproxied. You should treat this as readonly,

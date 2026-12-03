@@ -28,7 +28,8 @@ function attach() {
 }
 
 function onMutation() {
-    if (container?.isConnected || timer) return;
+    // The list of direct messages only shows outside of servers
+    if (container?.isConnected || timer || !location.pathname.startsWith("/channels/@me")) return;
     timer = setTimeout(attach, 100);
 }
 

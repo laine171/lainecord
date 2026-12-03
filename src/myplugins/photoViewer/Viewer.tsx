@@ -6,7 +6,9 @@
 
 import { classNameFactory } from "@utils/css";
 import { copyWithToast } from "@utils/discord";
-import { useEffect, useLayoutEffect, useRef, useState } from "@webpack/common";
+import { Logger } from "@utils/Logger";
+import { saveFile } from "@utils/web";
+import { showToast, useEffect, useLayoutEffect, useRef, useState } from "@webpack/common";
 
 const cl = classNameFactory("vc-photo-");
 
@@ -19,6 +21,45 @@ export interface Photo {
 }
 
 const MAX_ZOOM = 8;
+/** How far one click zooms in */
+const CLICK_ZOOM = 2.5;
+const logger = new Logger("PhotoViewer");
+
+const fileName = (url: string) => decodeURIComponent(new URL(url).pathname.split("/").pop() || "image.png");
+
+async function download(url: string) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Asks where to save it, like Discord does */
+export async function savePhoto(url: string) {
+    try {
+        const data = await download(url), name = fileName(url);
+        const native = (window as any).DiscordNative?.fileManager;
+        if (native?.saveWithDialog) await native.saveWithDialog(data, name);
+        else saveFile(new File([data], name));
+    } catch (e) {
+        logger.error("Failed to save", e);
+        showToast({ text: "The picture couldn't be saved", variant: "critical" } as any);
+    }
+}
+
+/** The clipboard only takes PNG pictures, so others are drawn into one first */
+export async function copyPhoto(url: string) {
+    try {
+        const bitmap = await createImageBitmap(new Blob([await download(url)]));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": await canvas.convertToBlob({ type: "image/png" }) })]);
+        showToast({ text: "Picture copied", variant: "success" } as any);
+    } catch (e) {
+        logger.error("Failed to copy", e);
+        showToast({ text: "The picture couldn't be copied", variant: "critical" } as any);
+    }
+}
 const SWIPE = 90;
 
 const Icon = ({ d }: { d: string; }) => (
@@ -32,8 +73,9 @@ export function Viewer({ photos, start, onClose }: { photos: Photo[]; start: num
     const root = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLImageElement>(null);
     const view = useRef({ scale: 1, x: 0, y: 0 });
-    const drag = useRef<{ x: number; y: number; startX: number; startY: number; moved: boolean; } | null>(null);
+    const drag = useRef<{ x: number; y: number; startX: number; startY: number; moved: boolean; onPicture: boolean; } | null>(null);
     const wheel = useRef({ x: 0, time: 0 });
+    const [menu, setMenu] = useState<{ x: number; y: number; } | null>(null);
     const photo = photos[index];
 
     // Moving is done directly on the element, so dragging doesn't have to wait for React
@@ -88,7 +130,7 @@ export function Viewer({ photos, start, onClose }: { photos: Photo[]; start: num
         const onKeyDown = (e: KeyboardEvent) => {
             e.stopImmediatePropagation();
             const { key } = e;
-            if (key === "Escape") onClose();
+            if (key === "Escape") menuOpen.current ? setMenu(null) : onClose();
             else if (key === "ArrowLeft") go(-1);
             else if (key === "ArrowRight") go(1);
             else if (key === "+" || key === "=") zoomTo(view.current.scale * 1.5, innerWidth / 2, innerHeight / 2, true);
@@ -120,9 +162,19 @@ export function Viewer({ photos, start, onClose }: { photos: Photo[]; start: num
         };
     }, [index]);
 
+    const menuOpen = useRef(false);
+    menuOpen.current = !!menu;
+    /** The picture itself, or the preview that shows while it loads */
+    const isPicture = (target: EventTarget) => target instanceof HTMLImageElement && target.classList.contains(cl("image"));
+
     function onPointerDown(e: React.PointerEvent) {
+        if (menu && !(e.target as HTMLElement).closest(`.${cl("menu")}`)) {
+            setMenu(null);
+            return;
+        }
         if (e.button !== 0 || (e.target as HTMLElement).closest("button, a")) return;
-        drag.current = { x: e.clientX, y: e.clientY, startX: view.current.x, startY: view.current.y, moved: false };
+        // Where it started counts: once the pointer is captured, every event seems to be on the background
+        drag.current = { x: e.clientX, y: e.clientY, startX: view.current.x, startY: view.current.y, moved: false, onPicture: isPicture(e.target) };
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     }
 
@@ -142,7 +194,9 @@ export function Viewer({ photos, start, onClose }: { photos: Photo[]; start: num
         drag.current = null;
         if (!d) return;
         if (!d.moved) {
-            if (e.target !== image.current) onClose();
+            // A click on the picture zooms in where it was clicked, and out again
+            if (d.onPicture) zoomTo(view.current.scale > 1 ? 1 : CLICK_ZOOM, e.clientX, e.clientY, true);
+            else onClose();
             return;
         }
         if (view.current.scale > 1) return;
@@ -164,7 +218,10 @@ export function Viewer({ photos, start, onClose }: { photos: Photo[]; start: num
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={() => drag.current = null}
-            onDoubleClick={e => e.target === image.current && zoomTo(view.current.scale > 1 ? 1 : 2.5, e.clientX, e.clientY, true)}
+            onContextMenu={e => {
+                e.preventDefault();
+                if (isPicture(e.target)) setMenu({ x: Math.min(e.clientX, innerWidth - 220), y: Math.min(e.clientY, innerHeight - 190) });
+            }}
         >
             {!loaded && <img key={"t" + photo.url} className={cl("image", "thumb")} src={photo.thumb} alt="" draggable={false} />}
             <img
@@ -181,10 +238,22 @@ export function Viewer({ photos, start, onClose }: { photos: Photo[]; start: num
 
             <div className={cl("bar")}>
                 {photos.length > 1 && <span className={cl("count")}>{index + 1} of {photos.length}</span>}
+                <button type="button" aria-label="Save" title="Save" onClick={() => savePhoto(photo.url)}><Icon d="M12 4v11M7 10l5 5 5-5M5 20h14" /></button>
                 <button type="button" aria-label="Copy link" title="Copy link" onClick={() => copyWithToast(photo.url, "Link copied")}><Icon d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500" /></button>
                 <button type="button" aria-label="Open in browser" title="Open in browser" onClick={() => VencordNative.native.openExternal(photo.url)}><Icon d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4" /></button>
                 <button type="button" aria-label="Close" title="Close" onClick={onClose}><Icon d="M6 6l12 12M18 6L6 18" /></button>
             </div>
+
+            {menu && (
+                <div className={cl("menu")} role="menu" style={{ left: menu.x, top: menu.y }}>
+                    {([["Save picture", () => savePhoto(photo.url)], ["Copy picture", () => copyPhoto(photo.url)], ["Copy link", () => copyWithToast(photo.url, "Link copied")], ["Open in browser", () => VencordNative.native.openExternal(photo.url)]] as const).map(([label, run]) => (
+                        <button key={label} type="button" role="menuitem" onClick={() => {
+                            setMenu(null);
+                            run();
+                        }}>{label}</button>
+                    ))}
+                </div>
+            )}
 
             {index > 0 && <button type="button" className={cl("side", "left")} aria-label="Previous" onClick={() => go(-1)}><Icon d="M15 5l-7 7 7 7" /></button>}
             {index < photos.length - 1 && <button type="button" className={cl("side", "right")} aria-label="Next" onClick={() => go(1)}><Icon d="M9 5l7 7-7 7" /></button>}

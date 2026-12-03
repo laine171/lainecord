@@ -14,8 +14,9 @@ import { Face } from "../lobby/avatar/Face";
 import { getAvatar, settings as lobbySettings } from "../lobby/avatar/store";
 import { canSeeChannel, usePrivacy } from "../privacyMode/state";
 import { openRoomCall } from "../roomCalls/RoomCall";
-import { AcceptIcon, DeafIcon, HangUpIcon, HeadphonesIcon, MicIcon, MicOffIcon, OpenIcon, RoomIcon, SpeakerIcon } from "./icons";
+import { AcceptIcon, DeafIcon, HangUpIcon, HeadphonesIcon, MicIcon, MicOffIcon, OpenIcon, RoomIcon, SlidersIcon, SpeakerIcon } from "./icons";
 import { Avatar, ControlButton, Expandable, formatTime, fromSlider, getName, IconButton, Shell, toSlider, VolumeSlider, Waveform } from "./parts";
+import { updateIsland } from "./store";
 
 const SpeakingStore: FluxStore & { isSpeaking(userId: string): boolean; } = findStoreLazy("SpeakingStore");
 const VoiceActions = findByPropsLazy("selectVoiceChannel", "selectPrivateChannel");
@@ -211,6 +212,9 @@ export function ActiveCall({ channelId, position, joinToasts }: { channelId: str
                         </ControlButton>}
                         <ControlButton label="Open call" onClick={() => ChannelRouter.transitionToChannel(channelId)}>
                             <OpenIcon />
+                        </ControlButton>
+                        <ControlButton label="Control Center" onClick={() => updateIsland(st => st.controlCenter = true)}>
+                            <SlidersIcon />
                         </ControlButton>
                         <ControlButton label="Leave call" variant="danger" onClick={() => VoiceActions.selectVoiceChannel(null)}>
                             <HangUpIcon />

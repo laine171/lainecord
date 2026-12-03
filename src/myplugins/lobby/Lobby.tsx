@@ -159,13 +159,18 @@ export function Lobby({ full, onLeave = () => { }, onExpand }: { full?: boolean;
     useEffect(() => {
         const el = canvas.current;
         if (!el) return;
-        let id = 0, last = 0, time = 0, visible = true, stopped = false;
+        let id = 0, last = 0, time = 0, visible = true, stopped = false, light = false, lightAt = -1;
 
         const paint = () => {
             const w = world.current;
             for (const walker of w.walkers.values()) walker.talking = !!walker.person.channelId && !walker.person.muted && isSpeaking(walker.person.id);
             const preset = getShownPreset(Settings.glassTheme.preset);
-            const light = !!document.querySelector(".theme-light");
+            // Looking through the whole page every frame adds up, and the theme rarely changes
+            const now = performance.now();
+            if (now - lightAt > 1000) {
+                light = !!document.querySelector(".theme-light");
+                lightAt = now;
+            }
             draw(el, w, {
                 time,
                 look: { accent: preset.accent, glows: preset.glows, base: light ? preset.light : preset.dark, light, day: getDaylight(new Date()), season: settings.store.weather ? getSeason(new Date()) : null, still: isStill(), event: settings.store.weather ? getEvent(new Date()) : null },

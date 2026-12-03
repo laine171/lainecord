@@ -41,7 +41,8 @@ function attach() {
 }
 
 function onMutation() {
-    if (container?.isConnected || timer) return;
+    // Only the friends page has it, so nothing to look for anywhere else
+    if (container?.isConnected || timer || location.pathname !== "/channels/@me") return;
     timer = setTimeout(attach, 80);
 }
 

@@ -105,7 +105,8 @@ function Row({ channelId }: { channelId: string; }) {
                 const buddies = getBuddies(channelId, most, me);
                 setCount(buddies.length);
                 const canvas = ref.current;
-                const calm = still.matches || Settings.liteMode.enabled;
+                // Nobody watches them move while another window is in front
+                const calm = still.matches || Settings.liteMode.enabled || !document.hasFocus();
                 if (canvas && document.visibilityState === "visible" && buddies.length && canvas.width === buddies.length * SEAT * 2) {
                     const busy = !calm && (isJumping() || buddies.some(b => b.typing));
                     const next = calm ? JSON.stringify(buddies) : "";
@@ -114,6 +115,7 @@ function Row({ channelId }: { channelId: string; }) {
                     key = next;
                     if (busy) wait = 33;
                     else if (!calm) wait = 120;
+                    else wait = 500;
                 } else key = "";
             } catch (e) {
                 logger.error("Failed to draw", e);

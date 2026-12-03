@@ -1,3 +1,7 @@
+Smoother: settings are saved once instead of on every little change, and less runs in the background while you scroll, type or look at another window
+Games: each of you has one message that changes with every move instead of a new message per move. You still get told when it's your turn
+Control Center: open it from the call panel, so Privacy Mode is one tap away during a call
+Pictures: one click zooms in where you click, and the next one zooms out again. Right click to save or copy a picture
 Settings: every option sits on its own card, so they are easy to tell apart
 Fixed: the bottom of the Friends page isn't cut off anymore
 Room lights: at night or in the evening, lamps, string lights and candles keep shining, and the window shows the sky outside

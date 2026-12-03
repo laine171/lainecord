@@ -34,6 +34,7 @@ const settings = definePluginSettings({
 
 let layer: HTMLElement | undefined;
 const glows = new Map<string, HTMLElement>();
+let lastKey = "";
 
 /** The color of what their avatar wears. Grey and black wouldn't glow */
 export function getColor(id: string) {
@@ -55,7 +56,11 @@ export function update() {
     } catch (e) {
         logger.error("Failed to find out who is speaking", e);
     }
-    for (const [id, el] of glows) if (!speakers.includes(id)) el.dataset.on = "false";
+    // Voice changes in every server come through here, so nothing is touched when nothing changed
+    const key = `${speakers.join()}|${settings.store.strength}`;
+    if (key === lastKey && speakers.every(id => glows.has(id))) return;
+    lastKey = key;
+    for (const [id, el] of glows) if (!speakers.includes(id) && el.dataset.on !== "false") el.dataset.on = "false";
     speakers.forEach((id, i) => {
         let el = glows.get(id);
         if (!el) {

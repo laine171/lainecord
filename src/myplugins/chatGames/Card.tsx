@@ -5,7 +5,7 @@
  */
 
 import { Logger } from "@utils/Logger";
-import { ChannelStore, MessageStore, showToast, useEffect, UserStore, useState, useStateFromStores } from "@webpack/common";
+import { ChannelStore, MessageActions, MessageStore, showToast, useEffect, UserStore, useState, useStateFromStores } from "@webpack/common";
 
 import { recordGame } from "../lobby/unlocks";
 import { getName } from "../voiceIsland/parts";
@@ -19,9 +19,24 @@ const logger = new Logger("ChatGames");
 
 const describe = (game: Game) => `${GAMES[game.type].name}${getCount(game) ? `, move ${getCount(game)}` : ", want to play?"} ${encodeGame(game)}`;
 
+/** Your own last message of this game, which a move changes instead of sending another one */
+function findMine(channelId: string, id: string) {
+    const me = UserStore.getCurrentUser()?.id;
+    const list: any[] = (MessageStore.getMessages(channelId) as any)?.toArray?.() ?? [];
+    for (let i = list.length - 1; i >= 0; i--) {
+        const m = list[i];
+        if (m.author?.id !== me || m.state === "SEND_FAILED" || m.state === "SENDING") continue;
+        if (findGame(m.content)?.id === id) return m;
+    }
+    return null;
+}
+
+/** Each player has one message per game, which changes with every move */
 async function send(channelId: string, game: Game) {
     try {
-        await sendReply(channelId, describe(game));
+        const mine = getCount(game) > 0 ? findMine(channelId, game.id) : null;
+        if (mine) await Promise.resolve(MessageActions.editMessage(channelId, mine.id, { content: describe(game) }));
+        else await sendReply(channelId, describe(game));
     } catch (e) {
         logger.error("Failed to send a move", e);
         showToast({ text: "Your move wasn't sent", variant: "critical" });
@@ -29,17 +44,34 @@ async function send(channelId: string, game: Game) {
     }
 }
 
-/** Every message of this game that is loaded */
-export function getChain(channelId: string, id: string): Entry[] {
-    const list: any[] = (MessageStore.getMessages(channelId) as any)?.toArray?.() ?? [];
-    const entries: Entry[] = [];
+/**
+ * The games in a chat. Every card looks whenever anything in any chat changes, so they share one look through
+ * the messages until the change is done
+ */
+const scans = new Map<string, { source: unknown; games: Map<string, Entry[]>; }>();
+
+function scan(channelId: string) {
+    // Discord makes a new list of messages for every change
+    const source = MessageStore.getMessages(channelId) as any;
+    const known = scans.get(channelId);
+    if (known && known.source === source) return known.games;
+    const games = new Map<string, Entry[]>();
+    const list: any[] = source?.toArray?.() ?? [];
     for (const m of list) {
         if (m.state === "SEND_FAILED" || m.author?.bot) continue;
         const game = findGame(m.content);
-        if (game?.id === id) entries.push({ messageId: m.id, authorId: m.author.id, game });
+        if (!game) continue;
+        let entries = games.get(game.id);
+        if (!entries) games.set(game.id, entries = []);
+        entries.push({ messageId: m.id, authorId: m.author.id, game });
     }
-    return entries;
+    if (!scans.size) queueMicrotask(() => scans.clear());
+    scans.set(channelId, { source, games });
+    return games;
 }
+
+/** Every message of this game that is loaded */
+export const getChain = (channelId: string, id: string): Entry[] => [...scan(channelId).get(id) ?? []];
 
 export async function startGame(channelId: string, type: Game["type"], choice?: number) {
     const id = newId();
@@ -101,18 +133,26 @@ function Rps({ game, channelId, mySide, latest, other }: { game: Game; channelId
     return <p>Waiting for {other} to show theirs.</p>;
 }
 
-export function GameCard({ game, message }: { game: Game; message: any; }) {
+/** Message ids are numbers that grow, too big for plain numbers */
+const isLater = (a: string, b: string) => a.length !== b.length ? a.length > b.length : a > b;
+
+export function GameCard({ game: own, message }: { game: Game; message: any; }) {
     const channelId: string = message.channel_id;
     const [busy, setBusy] = useState(false);
-    const key = useStateFromStores([MessageStore], () => getChain(channelId, game.id).map(e => `${e.messageId}:${e.authorId}:${e.game.moves}`).join("|"));
-    const chain = key ? getChain(channelId, game.id) : [];
+    const key = useStateFromStores([MessageStore], () => getChain(channelId, own.id).map(e => `${e.messageId}:${e.authorId}:${e.game.moves}`).join("|"));
+    const found = key ? getChain(channelId, own.id) : [];
+    const chain = found.some(e => e.messageId === message.id) ? found : [...found, { messageId: message.id, authorId: message.author.id, game: own }];
+    // The board shows on the newest message of the game, with the moves of whichever message has the most
+    const shown = chain.every(e => !isLater(e.messageId, message.id));
+    const top = chain.reduce((a, b) => getCount(b.game) > getCount(a.game) ? b : a);
+    const { game } = top;
     const count = getCount(game);
-    const latest = chain.every(e => getCount(e.game) <= count) && chain.filter(e => getCount(e.game) === count).length <= 1;
+    const latest = shown && chain.filter(e => getCount(e.game) === count).length <= 1;
 
     const me = UserStore.getCurrentUser()?.id;
     const channel = ChannelStore.getChannel(channelId);
     const otherId = channel?.type === 1 ? channel.getRecipientId?.() : null;
-    const mine = message.author.id === me;
+    const mine = top.authorId === me;
     // The number of moves says who wrote it
     const authorSide = ((count + 1) % 2) as Side;
     const mySide = (mine ? authorSide : count % 2) as Side;
@@ -126,8 +166,8 @@ export function GameCard({ game, message }: { game: Game; message: any; }) {
     }, [over, latest]);
 
     const { name } = GAMES[game.type];
-    // Earlier moves only take up one line
-    if (!latest && !(game.type === "r" && count === 2)) return <div className="vc-card vc-game-old">{name}, {count ? `move ${count}` : "invite"}</div>;
+    // The other message of the game only takes up one line
+    if (!shown) return <div className="vc-card vc-game-old">{name}, {getCount(own) ? `move ${getCount(own)}` : "invite"}</div>;
     if (!otherId) return <div className="vc-card"><b>{name}</b><p>Games work in direct messages.</p></div>;
     if (!valid || (game.type !== "r" && !state)) return <div className="vc-card"><b>{name}</b><p>These moves don't add up, so this game can't go on.</p></div>;
 

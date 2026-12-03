@@ -91,6 +91,18 @@ export function initGlassTheme(onChange: () => void) {
     };
     for (const type of ["pointerup", "pointercancel", "blur"]) window.addEventListener(type, drop, { capture: true, passive: true });
 
+    // Scrolling and typing, so the glass doesn't have to keep up with a moving background at the same time
+    let busyTimer: ReturnType<typeof setTimeout> | undefined;
+    const busy = () => {
+        if (!busyTimer) root.classList.add("vc-busy");
+        clearTimeout(busyTimer);
+        busyTimer = setTimeout(() => {
+            busyTimer = undefined;
+            root.classList.remove("vc-busy");
+        }, 1200);
+    };
+    for (const type of ["wheel", "keydown", "touchmove"]) document.addEventListener(type, busy, { capture: true, passive: true });
+
     if (Settings.glassTheme.wallpaper) loadWallpaper().then(applyGlassTheme);
 
     SettingsStore.addGlobalChangeListener((_, path) => {
