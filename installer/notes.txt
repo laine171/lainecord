@@ -1,3 +1,5 @@
+Settings: every option sits on its own card, so they are easy to tell apart
+Fixed: the bottom of the Friends page isn't cut off anymore
 Room lights: at night or in the evening, lamps, string lights and candles keep shining, and the window shows the sky outside
 Fixed: avatars no longer stand behind furniture where they can't be seen
 Fixed: the Friends page has no empty space or extra scrollbar below the lobby anymore

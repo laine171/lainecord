@@ -8,6 +8,13 @@
     scrollbar-width: none;
 }
 
+/* Room at the end, so nothing at the bottom touches the rounded edge */
+[class*="peopleColumn_"]:has(> .vc-home-root)::after {
+    flex: none;
+    height: 20px;
+    content: "";
+}
+
 /* Discord's parts keep their own size instead of being squeezed under the lobby */
 [class*="peopleColumn_"]:has(> .vc-home-root) > :not(.vc-home-root) {
     flex-shrink: 0;

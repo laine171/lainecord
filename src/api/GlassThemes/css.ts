@@ -183,6 +183,16 @@ function textCss(options: ThemeOptions) {
             --interactive-background-selected: rgb(255 255 255 / 0.62) !important;
             --interactive-background-active: rgb(255 255 255 / 0.7) !important;
         }
+        /* Every option in settings sits on its own card, so they don't run into each other */
+        .theme-dark, .theme-darker, .theme-midnight { --vc-setting-card: rgb(255 255 255 / 0.045); --vc-setting-edge: rgb(255 255 255 / 0.06); }
+        .theme-light { --vc-setting-card: rgb(255 255 255 / 0.42); --vc-setting-edge: rgb(0 0 0 / 0.05); }
+        [class*="contentColumn"] [data-layout]:has(> [class*="labelContainer_"]):not([data-layout] [data-layout]) {
+            box-sizing: border-box;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: var(--vc-setting-card);
+            box-shadow: inset 0 0 0 1px var(--vc-setting-edge);
+        }
         .theme-light [class*="tabBar_"] [class*="addFriend_"][aria-selected="true"] {
             background-color: rgb(255 255 255 / 0.7) !important;
             box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
