@@ -168,7 +168,7 @@ export function Lobby({ full, onLeave = () => { }, onExpand }: { full?: boolean;
             const light = !!document.querySelector(".theme-light");
             draw(el, w, {
                 time,
-                look: { accent: preset.accent, glows: preset.glows, base: light ? preset.light : preset.dark, light, day: getDaylight(new Date()), season: settings.store.weather && !isStill() ? getSeason(new Date()) : null, event: settings.store.weather ? getEvent(new Date()) : null },
+                look: { accent: preset.accent, glows: preset.glows, base: light ? preset.light : preset.dark, light, day: getDaylight(new Date()), season: settings.store.weather ? getSeason(new Date()) : null, still: isStill(), event: settings.store.weather ? getEvent(new Date()) : null },
                 active: hovered.current,
                 camera: camera.current
             });

@@ -8,6 +8,7 @@ import { drawAvatar, drawPet } from "./avatar/drawAvatar";
 import type { Avatar } from "./avatar/options";
 import { getAvatar as getLook, getDefault } from "./avatar/store";
 import { drawParty, getEventThings, LobbyEvent } from "./events";
+import { drawSeasonGround, drawSeasonSky, getLeaf, getSeasonThings, Season, snowCap, tintColors } from "./seasons";
 import { HEIGHT, Layout, Spot, Walker, World } from "./world";
 
 export interface Look {
@@ -18,7 +19,9 @@ export interface Look {
     light: boolean;
     /** 0 at night, 1 during the day */
     day: number;
-    season: "winter" | "spring" | "autumn" | null;
+    season: Season | null;
+    /** Nothing moves by itself */
+    still?: boolean;
     event?: LobbyEvent | null;
 }
 
@@ -44,12 +47,7 @@ export function getDaylight(date: Date) {
     return 0;
 }
 
-export function getSeason(date: Date): Look["season"] {
-    const m = date.getMonth();
-    if (m === 11 || m < 2) return "winter";
-    if (m >= 2 && m <= 4) return "spring";
-    return m >= 8 && m <= 10 ? "autumn" : null;
-}
+export { getSeason } from "./seasons";
 
 export const MAX_ZOOM = 3;
 
@@ -123,7 +121,11 @@ interface Colors {
     label: string;
 }
 
-function getColors({ glows, base, light, day }: Look): Colors {
+function getColors(look: Look): Colors {
+    return tintColors(getPlainColors(look), look.season, look.light);
+}
+
+function getPlainColors({ glows, base, light, day }: Look): Colors {
     if (light) {
         const ground = mix(base, "#ffffff", 0.3);
         return { ground, park: mix(ground, "#9edba8", 0.5), road: "#ffffff", water: mix("#b9defc", glows[0], 0.12), pad: "rgb(255 255 255 / 0.85)", tree: "#69bf7c", ink: "#1c1a24", label: "rgb(255 255 255 / 0.95)" };
@@ -181,15 +183,17 @@ function ground(ctx: Ctx, layout: Layout, c: Colors, look: Look, view: View, wid
     pad({ x: arcade.x, y: arcade.y + 34 }, 172, 74);
     pad({ x: stage.x, y: stage.y + 40 }, 172, 78);
     pad({ x: fires[0].x, y: fires[0].y + 6 }, 150, 78);
+    drawSeasonGround(ctx, layout, look.season, look.light);
 }
 
 function tree(ctx: Ctx, x: number, y: number, size: number, c: Colors, time: number, season: Look["season"]) {
     const sway = Math.sin(time * 0.8 + x) * 1.2;
-    const leaf = season === "autumn" ? mix(c.tree, "#e08a3c", 0.7) : season === "spring" ? mix(c.tree, "#ffb3d1", 0.55) : season === "winter" ? mix(c.tree, "#ffffff", 0.35) : c.tree;
+    const leaf = getLeaf(c.tree, season);
     ellipse(ctx, x, y, size * 0.42, size * 0.14, "rgb(0 0 0 / 0.16)");
     box(ctx, x - size * 0.06, y - size * 0.42, size * 0.12, size * 0.42, 3, "#7d5f49");
     ellipse(ctx, x + sway, y - size * 0.74, size * 0.4, size * 0.42, mix(leaf, "#000000", 0.12));
     ellipse(ctx, x + sway - size * 0.07, y - size * 0.82, size * 0.31, size * 0.31, leaf);
+    if (season === "winter") snowCap(ctx, x + sway - size * 0.04, y, size);
 }
 
 /** Text stays readable when the world is small */
@@ -354,23 +358,13 @@ function fire(ctx: Ctx, at: Spot, look: Look, time: number, index: number) {
     });
 }
 
-function weather(ctx: Ctx, look: Look, time: number, view: View, width: number, height: number) {
-    if (!look.season) return;
+function weather(ctx: Ctx, look: Look, time: number, width: number, height: number) {
+    if (!look.season || look.still) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const ratio = width ? ctx.canvas.width / width : 1;
     ctx.scale(ratio, ratio);
-    const fall = look.season === "winter" ? 26 : 34;
-    ctx.fillStyle = look.season === "winter" ? (look.light ? "#c9d8f0" : "#ffffff") : look.season === "spring" ? "#ff9ec2" : "#e08a3c";
-    for (let i = 0; i < 26; i++) {
-        const x = ((i * 137.5 + Math.sin(time * 0.5 + i) * 26 + time * 8) % (width + 20)) - 10;
-        const y = ((i * 89.3 + time * (fall + i % 5 * 6)) % (height + 20)) - 10;
-        ctx.globalAlpha = 0.28 + i % 4 * 0.1;
-        ctx.beginPath();
-        if (look.season === "winter") ctx.arc(x, y, 1.4 + i % 3 * 0.7, 0, 7);
-        else ctx.ellipse(x, y, 4, 2.2, time + i, 0, 7);
-        ctx.fill();
-    }
+    drawSeasonSky(ctx, look.season, time, width, height, look.light, look.day);
     ctx.restore();
 }
 
@@ -521,6 +515,7 @@ export function draw(canvas: HTMLCanvasElement, world: World, { time, look, acti
         [layout.cabin.y - 8, () => cabin(ctx, layout.cabin, look)],
         ...([[0.44, 150, 84], [0.5, 138, 70], [0.565, 154, 92], [0.03, 330, 96], [0.975, 250, 90], [0.4, 560, 78], [0.63, 566, 84]] as const).map(([x, y, s]): [number, () => void] => [y, () => tree(ctx, W * x, y, s, c, time, look.season)]),
         ...getEventThings(ctx, layout, look.event ?? null, time),
+        ...getSeasonThings(ctx, layout, look.season, time),
         ...world.data.fires.map((_, i): [number, () => void] => [layout.fires[i].y, () => fire(ctx, layout.fires[i], look, time, i)]),
         ...walkers.map((w): [number, () => void] => [w.y, () => walker(ctx, w, time, active === w.person.id, world.personScale)])
     ];
@@ -550,5 +545,5 @@ export function draw(canvas: HTMLCanvasElement, world: World, { time, look, acti
         ctx.fillText(label.text, -w / 2 + 20, 11.5);
         ctx.restore();
     }
-    weather(ctx, look, time, view, width, height);
+    weather(ctx, look, time, width, height);
 }

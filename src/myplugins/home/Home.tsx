@@ -190,7 +190,7 @@ export function Home() {
                     <small>{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</small>
                 </div>
                 <time>{now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
-                <button type="button" aria-expanded={!collapsed} onClick={() => settings.store.collapsed = !collapsed}>{collapsed ? "Show" : "Hide"}</button>
+                <button type="button" aria-expanded={!collapsed} onClick={() => settings.store.collapsed = !collapsed}>{collapsed ? "Show lobby and cards" : "Hide lobby and cards"}</button>
             </header>
             {!collapsed && isPluginEnabled("Lobby") && onHome && <Lobby onExpand={toggleLobby} />}
             {!collapsed && (

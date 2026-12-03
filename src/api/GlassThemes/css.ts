@@ -61,7 +61,85 @@ function blurpleStep(step: number) {
     return { s: s1 + (s2 - s1) * t, l: l1 + (l2 - l1) * t };
 }
 
-function accentCss(accent: string) {
+const toRgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const toHex = (rgb: number[]) => "#" + rgb.map(c => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, "0")).join("");
+const mixHex = (a: string, b: string, amount: number) => {
+    const x = toRgb(a), y = toRgb(b);
+    return toHex(x.map((c, i) => c + (y[i] - c) * amount));
+};
+
+function hslToHex(h: number, s: number, l: number) {
+    const k = (n: number) => (n + h / 30) % 12, a = s / 100 * Math.min(l / 100, 1 - l / 100);
+    return toHex([0, 8, 4].map(n => (l / 100 - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))) * 255));
+}
+
+/** How light a color looks, from 0 to 1 */
+function luminance(hex: string) {
+    const [r, g, b] = toRgb(hex).map(c => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrast(a: string, b: string) {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+}
+
+/** What text can end up on: the base, and where the glows shine through */
+export function getBackgrounds({ preset, glass, tint }: Pick<ThemeOptions, "preset" | "glass" | "tint">, light: boolean) {
+    const base = light ? preset.light : preset.dark;
+    const panel = light ? "#fafaff" : "#101018";
+    const all = [base, ...preset.glows.map(g => mixHex(base, g, light ? 0.7 : 0.45))];
+    // Panels lie on top of the gradient with their tint
+    return glass ? all.map(c => mixHex(c, panel, tint / 100)) : all.map(c => mixHex(base, c, 0.15));
+}
+
+/** The accent, made lighter or darker until links can be read on every background of the theme */
+export function getLinkColor(accent: string, backgrounds: string[], light: boolean) {
+    const { h, s, l } = hexToHsl(accent);
+    const sat = Math.min(s, 90);
+    const worst = (hex: string) => Math.min(...backgrounds.map(b => contrast(hex, b)));
+    for (let step = 0; step <= 100; step++) {
+        const lightness = light ? l - step : l + step;
+        if (lightness < 0 || lightness > 100) break;
+        const hex = hslToHex(h, sat, lightness);
+        if (worst(hex) >= 4.5) return hex;
+    }
+    // Nothing in that color works, so the most readable one
+    return [hslToHex(h, sat, light ? 12 : 92), light ? "#000000" : "#ffffff"].sort((a, b) => worst(b) - worst(a))[0];
+}
+
+function linkCss(options: ThemeOptions) {
+    const part = (light: boolean, selector: string) => {
+        const backgrounds = getBackgrounds(options, light);
+        const link = getLinkColor(options.accent, backgrounds, light);
+        // Some colors are too close to the background for any link color. A line under them still shows where they are
+        const underline = Math.min(...backgrounds.map(b => contrast(link, b))) < 4.5;
+        return `${selector} { --text-link: ${link} !important; }${underline ? ` ${selector.split(", ").map(t => `${t} [class*="markup_"] a`).join(", ")} { text-decoration: underline; }` : ""}`;
+    };
+    return `
+        ${part(false, ".theme-dark, .theme-darker, .theme-midnight")}
+        ${part(true, ".theme-light")}
+    `;
+}
+
+/** The accent, made lighter or darker until buttons in it stand out from every background */
+export function getButtonColor(accent: string, backgrounds: string[], light: boolean) {
+    const { h, s, l } = hexToHsl(accent);
+    const worst = (hex: string) => Math.min(...backgrounds.map(b => contrast(hex, b)));
+    if (worst(accent) >= 3) return accent;
+    for (let step = 1; step <= 60; step++) {
+        const lightness = light ? l - step : l + step;
+        if (lightness < 8 || lightness > 92) break;
+        const hex = hslToHex(h, s, lightness);
+        if (worst(hex) >= 3) return hex;
+    }
+    return hslToHex(h, s, light ? Math.max(8, l - 60) : Math.min(92, l + 60));
+}
+
+function accentCss(accent: string, selector = ":root, .visual-refresh, .theme-dark, .theme-light") {
     const { h, s, l } = hexToHsl(accent);
     const hsl = (sat: number, light: number) => `${h.toFixed(1)} ${sat.toFixed(1)}% ${light.toFixed(1)}%`;
     const vars = [] as string[];
@@ -77,9 +155,7 @@ function accentCss(accent: string) {
         vars.push(`--opacity-blurple-${n}-hsl: ${hsl(s, l)} !important;`);
 
     return `
-        :root, .visual-refresh, .theme-dark, .theme-light { ${vars.join(" ")} }
-        .theme-dark { --text-link: var(--blurple-29) !important; }
-        .theme-light { --text-link: var(--blurple-53) !important; }
+        ${selector} { ${vars.join(" ")} }
         ::selection { background: color-mix(in srgb, ${accent} 60%, transparent); }
     `;
 }
@@ -261,6 +337,18 @@ function solidCss({ preset }: ThemeOptions) {
     // Very dark bases still need steps that can be told apart
     const d = (step: number) => tone(preset.dark, Math.max(dark.l, 9) + step, 0.85);
     const l = (step: number) => tone(preset.light, Math.min(light.l, 95) + step, 0.9);
+    // Lainecord's own parts take the same colors as the panels around them
+    const rgb = (hex: string, lightness: number, sat: number) => {
+        const { h, s } = hexToHsl(hex);
+        return toRgb(hslToHex(h, Math.min(100, s * sat), Math.max(0, Math.min(100, lightness)))).join(" ");
+    };
+    const own = (glass: string, hairline: string, light: boolean) => `
+            --vc-glass: ${glass};
+            --vc-hairline: ${hairline};
+            --vc-edge: ${light
+            ? "inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(0 0 0 / 0.06)"
+            : "inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.2)"};
+            --vc-sheen: linear-gradient(160deg, rgb(255 255 255 / ${light ? 0.4 : 0.05}), transparent 60%);`;
     const vars = (c: (step: number) => string, sign: number) => `
             --background-base-lowest: ${c(-3 * sign)} !important;
             --background-base-lower: ${c(0)} !important;
@@ -278,9 +366,9 @@ function solidCss({ preset }: ThemeOptions) {
             --border-muted: ${c(7 * sign)} !important;`;
 
     return `
-        :root, .theme-dark, .theme-darker, .theme-midnight {${vars(d, 1)}
+        :root, .theme-dark, .theme-darker, .theme-midnight {${vars(d, 1)}${own(rgb(preset.dark, Math.max(dark.l, 9) + 4, 0.85), "255 255 255", false)}
         }
-        .theme-light {${vars(step => l(-step), 1)}
+        .theme-light {${vars(step => l(-step), 1)}${own(rgb(preset.light, Math.min(light.l, 95) + 3, 0.9), "0 0 0", true)}
         }
     `;
 }
@@ -348,6 +436,10 @@ const trafficLightsCss = `
 export function buildThemeCss(options: ThemeOptions) {
     return [
         accentCss(options.accent),
+        // Light mode can need a darker version, and dark mode a lighter one
+        accentCss(getButtonColor(options.accent, getBackgrounds(options, false), false), ".theme-dark, .theme-darker, .theme-midnight"),
+        accentCss(getButtonColor(options.accent, getBackgrounds(options, true), true), ".visual-refresh.theme-light, .theme-light"),
+        linkCss(options),
         options.glass ? glassCss(options) : solidCss(options),
         options.glass && options.floating && floatingCss,
         options.glass && options.live && !options.seeThrough && !options.wallpaperUrl && liveCss(options.preset),

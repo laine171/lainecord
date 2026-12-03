@@ -115,9 +115,11 @@ const serverListCss = `
         margin: 0 8px;
         border-radius: 20px;
         overflow: hidden;
-        background: var(--vc-sheen, none), rgb(var(--vc-glass, 30 31 34) / 0.28);
+        background: var(--vc-sheen, none), rgb(var(--vc-glass, var(--vc-strip, 30 31 34)) / 0.28);
         box-shadow: var(--vc-edge, inset 0 0 0 1px rgb(128 128 128 / 0.15));
     }
+    /* Without a theme, light mode gets a light strip */
+    .theme-light nav[class*="guilds_"] > [class*="tree_"] { --vc-strip: 255 255 255; }
     nav[class*="guilds_"] { width: 72px !important; }
     nav[class*="guilds_"] [class*="scroller_"] { padding-top: 8px !important; }
     /* The strip is narrow, so a scrollbar would cut off the icons. Scrolling still works */

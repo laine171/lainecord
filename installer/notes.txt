@@ -1,3 +1,8 @@
+Fixed: buttons, cards and pop-out chat messages stand out on colorful themes
+Seasons: the Lobby gets snow in winter, blossoms in spring, sunflowers in summer and leaves in autumn
+Holidays: St. Patrick's Day, the Fourth of July and Thanksgiving join Christmas, New Year, Valentine's Day, Easter and Halloween
+Fixed: links are easy to read on every theme color
+Fixed: the server strip follows light and dark mode, also without glass
 Your own theme: pick every color yourself, under Make my own in Themes
 Themes without glass: turning off Glass keeps your theme's colors
 Fixed: the server list no longer has a scrollbar that cut off the icons
