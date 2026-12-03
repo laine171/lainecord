@@ -24,6 +24,8 @@ import { promptToRestart } from "@utils/promptToRestart";
 import { chooseFile } from "@utils/web";
 import { Select, showToast, Slider, TextInput, useState } from "@webpack/common";
 
+import { ThemeMaker } from "./ThemeMaker";
+
 function setBackground(value: "gradient" | "desktop") {
     Settings.glassTheme.background = value;
 
@@ -158,6 +160,7 @@ export function GlassThemesTab() {
     const { glassTheme: theme, liteMode } = useSettings(["glassTheme.*", "liteMode.*"]);
     const selected = theme.enabled ? getPreset(theme.preset) : null;
     const custom = theme.custom ? getCustom() : null;
+    const [making, setMaking] = useState(false);
 
     return (
         <Flex flexDirection="column" gap="1.5em">
@@ -207,9 +210,14 @@ export function GlassThemesTab() {
                 )}
             </div>
 
-            <Flex gap="8px">
-                <Button size="small" onClick={pickColors}>Colors from a picture</Button>
-            </Flex>
+            {making
+                ? <ThemeMaker onClose={() => setMaking(false)} />
+                : (
+                    <Flex gap="8px">
+                        <Button size="small" onClick={() => setMaking(true)}>{custom ? "Change my theme" : "Make my own"}</Button>
+                        <Button size="small" variant="secondary" onClick={pickColors}>Colors from a picture</Button>
+                    </Flex>
+                )}
 
             <FormSwitch
                 title="Lite mode"
@@ -228,7 +236,7 @@ export function GlassThemesTab() {
                     <div>
                         <FormSwitch
                             title="Glass"
-                            description="Glass panels, menus and popups"
+                            description="See-through panels, menus and popups. Without it, the theme's colors stay, but solid"
                             value={theme.glass}
                             onChange={v => theme.glass = v}
                             hideBorder

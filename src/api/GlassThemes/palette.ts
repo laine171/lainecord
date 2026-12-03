@@ -86,3 +86,19 @@ export async function paletteFromFile(file: Blob) {
     bitmap.close();
     return makePalette(ctx.getImageData(0, 0, 64, 64).data);
 }
+
+/** A whole theme from one color: accent, three glows that go with it, and both bases */
+export function paletteFromColor(hex: string) {
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    const c = rgbToHsl(r, g, b);
+    const grey = c.s < 0.12;
+    const sat = (min: number) => grey ? c.s : clamp(c.s, min, 0.95);
+    return [
+        hex.toLowerCase(),
+        hslToHex({ h: c.h, s: sat(0.55), l: clamp(c.l, 0.5, 0.64) }),
+        hslToHex({ h: (c.h + 38) % 360, s: sat(0.5), l: 0.66 }),
+        hslToHex({ h: (c.h + 310) % 360, s: sat(0.5), l: 0.56 }),
+        hslToHex({ h: c.h, s: grey ? 0.06 : 0.42, l: 0.1 }),
+        hslToHex({ h: c.h, s: grey ? 0.08 : 0.6, l: 0.93 })
+    ].join(",");
+}

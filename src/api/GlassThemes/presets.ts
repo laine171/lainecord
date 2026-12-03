@@ -44,7 +44,7 @@ export function parseCustom(text: unknown): Preset | null {
     const colors = typeof text === "string" ? text.split(",") : [];
     if (colors.length !== 6 || !colors.every(c => HEX.test(c))) return null;
     const [accent, a, b, c, dark, light] = colors;
-    return { name: "My picture", accent, glows: [a, b, c], dark, light };
+    return { name: "My theme", accent, glows: [a, b, c], dark, light };
 }
 
 export const setCustom = (text: unknown) => void (custom = parseCustom(text));

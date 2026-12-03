@@ -120,6 +120,9 @@ const serverListCss = `
     }
     nav[class*="guilds_"] { width: 72px !important; }
     nav[class*="guilds_"] [class*="scroller_"] { padding-top: 8px !important; }
+    /* The strip is narrow, so a scrollbar would cut off the icons. Scrolling still works */
+    nav[class*="guilds_"] [class*="scroller_"] { scrollbar-width: none !important; }
+    nav[class*="guilds_"] [class*="scroller_"]::-webkit-scrollbar { display: none !important; width: 0 !important; }
 
     /* Icons: one shape, with a ring around the open server */
     nav[class*="guilds_"] [class*="blobContainer_"] { border-radius: 27%; }

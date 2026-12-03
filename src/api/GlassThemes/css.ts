@@ -230,12 +230,58 @@ function glassCss({ preset, seeThrough, tint, blur, wallpaperUrl }: ThemeOptions
         [class*="membersWrap_"], [class*="members_"] { --custom-channel-members-bg: transparent !important; }
         [class*="container_"]:has(> [class*="membersWrap_"]) { --custom-channel-members-bg: transparent !important; }
 
-        [class*="channelTextArea_"] {
+        /* Discord has two boxes with this name: the message bar, and a plain one around it that should stay invisible */
+        [class*="channelTextArea_"]:has([class*="channelTextArea_"]) {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        [class*="channelTextArea_"]:not(:has([class*="channelTextArea_"])) {
             border-radius: 22px;
             border-color: transparent !important;
             box-shadow: var(--vc-edge) !important;
         }
+        [class*="channelTextArea_"] [class*="scrollableContainer_"] {
+            border-radius: inherit;
+            background-color: transparent !important;
+        }
         [id^="chat-messages-"] > [class*="message_"] { border-radius: 14px; }
+    `;
+}
+
+/** A color of the theme, made lighter or darker. Lightness is in percent */
+function tone(hex: string, lightness: number, saturation = 1) {
+    const { h, s } = hexToHsl(hex);
+    return `hsl(${h.toFixed(1)} ${Math.min(100, s * saturation).toFixed(1)}% ${Math.max(0, Math.min(100, lightness)).toFixed(1)}%)`;
+}
+
+/** The theme without glass: the same colors, but solid, like Discord's own themes */
+function solidCss({ preset }: ThemeOptions) {
+    const dark = hexToHsl(preset.dark), light = hexToHsl(preset.light);
+    // Very dark bases still need steps that can be told apart
+    const d = (step: number) => tone(preset.dark, Math.max(dark.l, 9) + step, 0.85);
+    const l = (step: number) => tone(preset.light, Math.min(light.l, 95) + step, 0.9);
+    const vars = (c: (step: number) => string, sign: number) => `
+            --background-base-lowest: ${c(-3 * sign)} !important;
+            --background-base-lower: ${c(0)} !important;
+            --background-base-low: ${c(2 * sign)} !important;
+            --background-surface-high: ${c(4 * sign)} !important;
+            --background-surface-higher: ${c(6 * sign)} !important;
+            --background-surface-highest: ${c(8 * sign)} !important;
+            --background-mod-subtle: ${c(5 * sign)} !important;
+            --chat-background-default: ${c(5 * sign)} !important;
+            --input-background-default: ${c(5 * sign)} !important;
+            --modal-background: ${c(3 * sign)} !important;
+            --app-frame-background: ${c(-3 * sign)} !important;
+            --app-frame-border: ${c(8 * sign)} !important;
+            --border-subtle: ${c(9 * sign)} !important;
+            --border-muted: ${c(7 * sign)} !important;`;
+
+    return `
+        :root, .theme-dark, .theme-darker, .theme-midnight {${vars(d, 1)}
+        }
+        .theme-light {${vars(step => l(-step), 1)}
+        }
     `;
 }
 
@@ -302,7 +348,7 @@ const trafficLightsCss = `
 export function buildThemeCss(options: ThemeOptions) {
     return [
         accentCss(options.accent),
-        options.glass && glassCss(options),
+        options.glass ? glassCss(options) : solidCss(options),
         options.glass && options.floating && floatingCss,
         options.glass && options.live && !options.seeThrough && !options.wallpaperUrl && liveCss(options.preset),
         options.trafficLights && trafficLightsCss
