@@ -86,7 +86,9 @@ function Editor({ close }: { close(): void; }) {
     const drag = useRef<{ dx: number; dy: number; } | null>(null);
     const item: Placed | undefined = room.items[selected];
     const me = UserStore.getCurrentUser()?.id ?? "0";
-    const guests: Guest[] = [{ avatar: getMine() ?? getDefault(me), x: ROOM_W / 2, y: 408 }];
+    // In front of the furniture, not behind it
+    const stand = getFreeSpot(room, { x: ROOM_W / 2, y: 408 });
+    const guests: Guest[] = [{ avatar: getMine() ?? getDefault(me), x: stand.x, y: stand.y }];
 
     const change = (c: Partial<Placed>) => setRoom(r => ({ ...r, items: r.items.map((it, i) => i === selected ? { ...it, ...c } : it) }));
     const toRoom = (e: React.PointerEvent) => {

@@ -1,3 +1,5 @@
+Room lights: at night or in the evening, lamps, string lights and candles keep shining, and the window shows the sky outside
+Fixed: avatars no longer stand behind furniture where they can't be seen
 Fixed: the Friends page has no empty space or extra scrollbar below the lobby anymore
 Privacy Mode no longer turns on by itself when you stream. You can turn that back on in its settings
 Smoother: dragging windows and the server bar animation

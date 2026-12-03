@@ -266,11 +266,14 @@ const OLD_DRAW: Record<string, (ctx: Ctx, c: string, time: number) => void> = {
     },
     window(ctx, c, time) {
         box(ctx, -54, -60, 108, 120, 8, c);
-        const h = new Date().getHours(), night = h < 7 || h >= 20;
+        // The light chosen for the room, or else the time of day
+        const h = new Date().getHours(), sky = roomLight ?? (h < 7 || h >= 20 ? 4 : 0), night = sky === 4 || sky === 3;
+        const [top, bottom] = ([["#7cc4ff", "#d6f0ff"], ["#ff8a5c", "#ffd39a"], ["#ff7fb0", "#ffd0e2"], ["#283f8f", "#6f8fd8"], ["#16204a", "#3a3f7a"]] as const)[sky] ?? ["#7cc4ff", "#d6f0ff"];
         const g = ctx.createLinearGradient(0, -52, 0, 52);
-        g.addColorStop(0, night ? "#16204a" : "#7cc4ff");
-        g.addColorStop(1, night ? "#3a3f7a" : "#d6f0ff");
+        g.addColorStop(0, top);
+        g.addColorStop(1, bottom);
         box(ctx, -46, -52, 92, 104, 4, g);
+        if (sky === 1 || sky === 2) oval(ctx, -14, 30, 16, 16, sky === 1 ? "#ffcf5c" : "#fff0f6");
         if (night) {
             oval(ctx, 20, -28, 12, 12, "#fff3c4");
             for (let i = 0; i < 7; i++) oval(ctx, -36 + (i * 37) % 76, -40 + (i * 23) % 60, 1.4, 1.4, `rgb(255 255 255 / ${0.5 + 0.5 * Math.sin(time * 2 + i)})`);
@@ -517,7 +520,11 @@ export interface Guest {
 }
 
 /** Draws at 0, 0 in a size of ROOM_W by ROOM_H */
+/** The light of the room being drawn, for the window. Null outside of a room */
+let roomLight: number | null = null;
+
 export function drawRoom(ctx: Ctx, room: Room, time: number, guests: Guest[] = [], selected = -1) {
+    roomLight = room.light;
     const wall = COLORS[room.wall];
     ctx.save();
     ctx.beginPath();
@@ -590,10 +597,66 @@ export function drawRoom(ctx: Ctx, room: Room, time: number, guests: Guest[] = [
     for (const [, p] of standing.sort((a, b) => a[0] - b[0])) p();
     for (const { item, i } of all.filter(a => a.kind === "ceiling")) paint(item, i);
 
-    const tint = [null, "rgb(255 150 60 / 0.14)", "rgb(255 60 160 / 0.2)", "rgb(60 110 255 / 0.22)", "rgb(8 8 34 / 0.46)"][room.light];
-    if (tint) {
-        ctx.fillStyle = tint;
-        ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+    lighting(ctx, room, time);
+    roomLight = null;
+    ctx.restore();
+}
+
+/** What gives off light, around where it stands: x, y, how far, color. Null takes the item's own color */
+const LIGHTS: Partial<Record<string, [x: number, y: number, r: number, color: string | null][]>> = {
+    lamp: [[0, -112, 170, "#ffd98a"]],
+    lights: Array.from({ length: 7 }, (_, i): [number, number, number, string] => [-150 + i * 50, 14, 70, "#ffd98a"]),
+    lanterns: Array.from({ length: 6 }, (_, i): [number, number, number, string | null] => [-125 + i * 50, 26, 70, i % 2 ? null : "#ffd98a"]),
+    chandelier: [[0, 10, 210, "#ffe7a8"]],
+    fan: [[0, 8, 120, "#ffe7a8"]],
+    disco: [[0, 0, 170, null]],
+    neonHeart: [[0, 0, 130, null]],
+    neonBolt: [[0, 0, 130, null]],
+    fireplace: [[0, -30, 220, "#ff9f3a"]],
+    tv: [[0, -82, 130, "#9cc8ff"]],
+    wallTv: [[0, 0, 130, "#9cc8ff"]],
+    desk: [[8, -88, 100, "#9cc8ff"]],
+    gamingPc: [[0, -90, 130, "#8a6bff"]],
+    arcade: [[0, -86, 110, null]],
+    fish: [[0, -70, 110, "#8fd3f5"]],
+    candles: [[0, -50, 120, "#ffcf7a"]],
+    lavaLamp: [[0, -56, 110, null]],
+    moonLamp: [[0, 0, 140, "#fff3c4"]],
+    starDecals: [[0, 0, 90, "#fff3c4"]],
+    xmasTree: [[0, -70, 130, "#ffd23d"]],
+    vanity: [[0, -106, 110, "#fff3c4"]]
+};
+
+/**
+ * The room gets darker or colored with its light, but everything that gives off light keeps shining,
+ * so lamps light up the room around them instead of going dark with it
+ */
+function lighting(ctx: Ctx, room: Room, time: number) {
+    const mood = (["", "#ffcf9e", "#ffc0dc", "#b0c4ff", "#4a4f92"] as const)[room.light];
+    if (!mood) return;
+    // How much the lights show, the darker it gets the more
+    const strength = [0, 0.32, 0.3, 0.42, 0.62][room.light];
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = mood;
+    ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+    ctx.globalCompositeOperation = "lighter";
+    for (const item of room.items) {
+        const sources = LIGHTS[ITEMS[item.type].id];
+        if (!sources) continue;
+        const pos = getPosition(item), { kind } = ITEMS[item.type], size = kind === "floor" ? 0.86 + item.y / 35 * 0.22 : 1, dir = item.flip ? -1 : 1;
+        for (const [dx, dy, radius, color] of sources) {
+            const x = pos.x + dx * size * dir, y = pos.y + dy * size, r = radius * size;
+            const hex = color ?? COLORS[item.color];
+            // Flames flicker a little, everything else is steady
+            const flicker = ITEMS[item.type].id === "fireplace" || ITEMS[item.type].id === "candles" ? 0.9 + 0.1 * Math.sin(time * 9 + x) : 1;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, hex + Math.round(Math.min(1, strength * flicker) * 255).toString(16).padStart(2, "0"));
+            g.addColorStop(0.45, hex + Math.round(Math.min(1, strength * flicker * 0.35) * 255).toString(16).padStart(2, "0"));
+            g.addColorStop(1, hex + "00");
+            ctx.fillStyle = g;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
     }
     ctx.restore();
 }

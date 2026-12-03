@@ -30,13 +30,18 @@ const FOOT_X = 12, FOOT_Y = 5;
 
 const sizeOf = (y: number) => 0.86 + y / 35 * 0.22;
 
-/** The floor under a piece of furniture. Rugs and things on walls take none */
+/**
+ * The floor a piece of furniture takes up, and the floor behind it where somebody would be hidden by it.
+ * Rugs and things on walls take none
+ */
 export function getFootprint(room: Room, index: number) {
     const item = room.items[index];
     if (!item || ITEMS[item.type]?.kind !== "floor") return null;
     const pos = getPosition(item), size = sizeOf(item.y), b = getBounds(item);
     const half = b.w / 2 * size * 0.86, center = pos.x + (b.x + b.w / 2) * size * (item.flip ? -1 : 1);
-    return { left: center - half, right: center + half, top: pos.y - 24 * size, bottom: pos.y + 6 };
+    // Standing anywhere behind it, up to as far back as it is tall, puts somebody out of sight
+    const behind = Math.max(24 * size, Math.min(b.h * size, 140));
+    return { left: center - half, right: center + half, top: pos.y - behind, bottom: pos.y + 6 };
 }
 
 export const clampToFloor = (p: Point): Point => ({
