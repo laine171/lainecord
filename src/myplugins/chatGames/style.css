@@ -248,3 +248,14 @@
     color: inherit;
     font-size: 18px;
 }
+
+/* On a light theme, buttons are lifted with white instead of darkened */
+.theme-light .vc-game-ttt button,
+.theme-light .vc-game-rps button {
+    background: rgb(255 255 255 / 0.55);
+}
+
+.theme-light .vc-game-ttt button:enabled:hover,
+.theme-light .vc-game-rps button:enabled:hover {
+    background: rgb(255 255 255 / 0.78);
+}

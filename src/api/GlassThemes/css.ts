@@ -111,6 +111,83 @@ export function getLinkColor(accent: string, backgrounds: string[], light: boole
     return [hslToHex(h, sat, light ? 12 : 92), light ? "#000000" : "#ffffff"].sort((a, b) => worst(b) - worst(a))[0];
 }
 
+/**
+ * Discord's grays are cool, so on a warm, colorful theme they look like they fight with it.
+ * Text takes the theme's own hue instead, as close to the background as it can be while it is still easy to read.
+ */
+export function getTextColor(backgrounds: string[], light: boolean, hue: number, saturation: number, target: number) {
+    const worst = (hex: string) => Math.min(...backgrounds.map(b => contrast(hex, b)));
+    for (let step = 0; step <= 100; step++) {
+        const hex = hslToHex(hue, saturation, light ? 62 - step : 38 + step);
+        if (worst(hex) >= target) return hex;
+        if (light ? 62 - step <= 0 : 38 + step >= 100) break;
+    }
+    return light ? "#000000" : "#ffffff";
+}
+
+/** How readable each kind of text has to be, as a contrast ratio */
+const TEXT: [vars: string[], target: number, saturation: number][] = [
+    [["--text-strong", "--interactive-text-active", "--interactive-icon-active", "--icon-strong"], 10, 0.5],
+    [["--text-default", "--interactive-text-hover", "--interactive-icon-hover", "--input-text-default"], 8, 0.6],
+    [["--text-muted", "--interactive-text-default", "--input-placeholder-text-default", "--channel-text-area-placeholder", "--channels-default", "--icon-default"], 4.8, 0.7],
+    [["--text-subtle", "--interactive-icon-default", "--input-icon-default", "--icon-muted", "--channel-icon"], 3.6, 0.7],
+    [["--icon-subtle", "--interactive-muted"], 2.6, 0.6]
+];
+
+export function getTextVars(options: Pick<ThemeOptions, "preset" | "glass" | "tint">, light: boolean) {
+    const backgrounds = getBackgrounds(options, light);
+    const { h, s } = hexToHsl(light ? options.preset.light : options.preset.dark);
+    const vars: Record<string, string> = {};
+    for (const [names, target, amount] of TEXT) {
+        const color = getTextColor(backgrounds, light, h, Math.min(40, s * amount), target);
+        for (const name of names) vars[name] = color;
+    }
+    return vars;
+}
+
+/**
+ * Discord lifts what is hovered or selected with a see-through dark gray. On a colorful light theme that only looks muddy,
+ * so it is lifted with white instead: clearly different, and still the theme's color underneath
+ */
+const LIGHT_SURFACES = `
+    --interactive-background-default: rgb(255 255 255 / 0.18) !important;
+    --interactive-background-hover: rgb(255 255 255 / 0.34) !important;
+    --interactive-background-active: rgb(255 255 255 / 0.7) !important;
+    --interactive-background-selected: rgb(255 255 255 / 0.62) !important;
+    --background-mod-muted: rgb(255 255 255 / 0.18) !important;
+    --background-mod-subtle: rgb(255 255 255 / 0.26) !important;
+    --background-mod-normal: rgb(255 255 255 / 0.34) !important;
+    --background-mod-strong: rgb(255 255 255 / 0.46) !important;
+    --control-secondary-background-default: rgb(255 255 255 / 0.5) !important;
+    --control-secondary-background-hover: rgb(255 255 255 / 0.62) !important;
+    --control-secondary-background-active: rgb(255 255 255 / 0.74) !important;
+    --control-secondary-border-default: rgb(0 0 0 / 0.06) !important;
+    --control-secondary-border-hover: rgb(0 0 0 / 0.08) !important;
+    --control-secondary-border-active: rgb(0 0 0 / 0.1) !important;
+    --togglebutton-background-selected: rgb(255 255 255 / 0.62) !important;
+    --message-highlight-background-default: rgb(255 255 255 / 0.32) !important;
+    --mention-background: rgb(255 255 255 / 0.55) !important;
+    --mention-foreground: var(--text-brand) !important;
+`;
+
+function textCss(options: ThemeOptions) {
+    const block = (light: boolean) => Object.entries(getTextVars(options, light)).map(([k, v]) => `${k}: ${v} !important;`).join(" ");
+    return `
+        .theme-dark, .theme-darker, .theme-midnight { ${block(false)} }
+        .theme-light { ${block(true)} ${LIGHT_SURFACES} }
+        /* The channel list and Add Friend bring their own selected colors */
+        .theme-light [class*="sidebarList_"] {
+            --interactive-background-hover: rgb(255 255 255 / 0.34) !important;
+            --interactive-background-selected: rgb(255 255 255 / 0.62) !important;
+            --interactive-background-active: rgb(255 255 255 / 0.7) !important;
+        }
+        .theme-light [class*="tabBar_"] [class*="addFriend_"][aria-selected="true"] {
+            background-color: rgb(255 255 255 / 0.7) !important;
+            box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+        }
+    `;
+}
+
 function linkCss(options: ThemeOptions) {
     const part = (light: boolean, selector: string) => {
         const backgrounds = getBackgrounds(options, light);
@@ -440,6 +517,7 @@ export function buildThemeCss(options: ThemeOptions) {
         accentCss(getButtonColor(options.accent, getBackgrounds(options, false), false), ".theme-dark, .theme-darker, .theme-midnight"),
         accentCss(getButtonColor(options.accent, getBackgrounds(options, true), true), ".visual-refresh.theme-light, .theme-light"),
         linkCss(options),
+        textCss(options),
         options.glass ? glassCss(options) : solidCss(options),
         options.glass && options.floating && floatingCss,
         options.glass && options.live && !options.seeThrough && !options.wallpaperUrl && liveCss(options.preset),

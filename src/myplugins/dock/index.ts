@@ -11,13 +11,15 @@ import definePlugin, { OptionType } from "@utils/types";
 const LIST = 'nav[class*="guilds_"]';
 const ICONS = '[class*="blobContainer_"], [class*="circleIconButton_"], .vc-spot-launch';
 const REACH = 110;
+/** More than this and an icon grows into the ones next to it */
+const MOST = 14;
 
 const settings = definePluginSettings({
     strength: {
         type: OptionType.SLIDER,
         description: "How much icons grow, in percent",
-        markers: [10, 15, 20, 25, 30],
-        default: 25,
+        markers: [4, 8, 10, 12, 14],
+        default: 12,
         stickToMarkers: true
     }
 });
@@ -29,7 +31,7 @@ let icons: { el: HTMLElement; y: number; }[] = [];
 /** Grows towards the pointer and fades out smoothly */
 export const getScale = (distance: number, strength: number) => {
     const near = Math.max(0, 1 - Math.abs(distance) / REACH);
-    return 1 + strength / 100 * (1 - Math.cos(near * Math.PI)) / 2;
+    return 1 + Math.min(MOST, Math.max(0, strength || 0)) / 100 * (1 - Math.cos(near * Math.PI)) / 2;
 };
 
 function apply() {

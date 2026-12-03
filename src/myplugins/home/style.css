@@ -1,8 +1,19 @@
 .vc-home-root {
     flex: none;
-    max-height: 72%;
-    overflow: auto;
-    scrollbar-width: none;
+}
+
+/* The whole page scrolls, so the lobby can't push Discord's own part out of reach */
+[class*="peopleColumn_"]:has(> .vc-home-root) {
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+/* Lists still get enough room to scroll on their own, and Add Friend grows to fit */
+[class*="peopleColumn_"]:has(> .vc-home-root) > :not(.vc-home-root) {
+    flex: 1 0 auto;
+    min-height: min(560px, 80vh);
+    /* Never taller than the page, so a long list scrolls inside itself */
+    max-height: 100%;
 }
 
 .vc-home-page {

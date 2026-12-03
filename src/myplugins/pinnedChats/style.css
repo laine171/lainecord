@@ -177,3 +177,17 @@
         transition: none;
     }
 }
+
+/* On a light theme, rows are lifted with white instead of darkened */
+.theme-light .vc-pins-pin:hover {
+    background: rgb(255 255 255 / 0.34);
+}
+
+.theme-light .vc-pins-selected,
+.theme-light .vc-pins-selected:hover {
+    background: rgb(255 255 255 / 0.62);
+}
+
+.theme-light .vc-pins-letter {
+    background: rgb(255 255 255 / 0.55);
+}

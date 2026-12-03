@@ -241,3 +241,11 @@ li:has(+ li > [data-author-id]:not([class*="groupStart_"]))
     background: color-mix(in srgb, #d22d39 24%, transparent);
     box-shadow: inset 0 0 0 1px rgb(255 99 110 / 0.5);
 }
+
+/* On a light theme, the other person's bubbles are lifted with white instead of darkened */
+.theme-light
+    [data-author-id]:not([data-is-self="true"]):is([class*="cozy_"], :has(> [class*="cozy_"]))
+    [class*="contents_"]
+    > [id^="message-content-"]:not(:empty) {
+    background: rgb(255 255 255 / 0.6);
+}

@@ -1,3 +1,7 @@
+Fixed: selected tabs, Add Friend, chat bubbles and cards stand out on light, colorful themes
+Fixed: server icons no longer grow into each other under the pointer
+Fixed: the Friends page scrolls all the way down below the lobby
+Easier on the eyes: text takes the colors of your theme and is always easy to read
 Fixed: buttons, cards and pop-out chat messages stand out on colorful themes
 Seasons: the Lobby gets snow in winter, blossoms in spring, sunflowers in summer and leaves in autumn
 Holidays: St. Patrick's Day, the Fourth of July and Thanksgiving join Christmas, New Year, Valentine's Day, Easter and Halloween
