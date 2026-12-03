@@ -17,9 +17,8 @@
     --vc-bubble-top: var(--vc-bubble-round);
 }
 
-/* The next message belongs to the same group */
-li:has(+ li > [data-author-id]:not([class*="groupStart_"]))
-    > [data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])) {
+/* The next message belongs to the same group. Marked by the plugin, since looking ahead in CSS slows down the whole chat */
+[data-vc-joined][data-author-id]:is([class*="cozy_"], :has(> [class*="cozy_"])) {
     --vc-bubble-bottom: var(--vc-bubble-joined);
 }
 

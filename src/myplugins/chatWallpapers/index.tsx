@@ -16,7 +16,7 @@ import { chooseFile } from "@utils/web";
 import { ChannelStore, GuildStore, Menu, SelectedChannelStore, UserStore, useState } from "@webpack/common";
 
 import { getName } from "../voiceIsland/parts";
-import { getTarget, MAX_DIM, removeWallpaper, setDim, setPictureFile, setPreset, settings, stopWallpapers, update } from "./store";
+import { getTarget, MAX_DIM, removeWallpaper, setDim, setPictureFile, setPreset, settings, showTrueColors, stopWallpapers, update } from "./store";
 
 function getTitle(id: string) {
     const guild = GuildStore.getGuild(id);
@@ -129,6 +129,7 @@ export default definePlugin({
     },
 
     start() {
+        showTrueColors();
         SelectedChannelStore.addChangeListener(onChannelChange);
         SettingsStore.addGlobalChangeListener(onSettingsChange);
         update();

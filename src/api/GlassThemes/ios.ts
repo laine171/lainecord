@@ -74,8 +74,11 @@ const controlsCss = `
 
 const motionCss = `
     @media (prefers-reduced-motion: no-preference) {
-        /* Not on things that get dragged around, like the screen share window */
-        :is(button, [role="button"], [class*="blobContainer_"]):active:not([class*="pictureInPicture"], [class*="pictureInPicture"] *, [draggable="true"]) { scale: 0.96; }
+        /*
+         * Not on things that get dragged around, like the screen share window, and not on pictures and GIFs.
+         * Those have small buttons on top, like the GIF star, that would move out from under the pointer
+         */
+        :is(button, [role="button"], [class*="blobContainer_"]):active:not([class*="pictureInPicture"], [class*="pictureInPicture"] *, [draggable="true"], [id^="message-accessories-"] *, [id*="picker-tab-panel"] *, [class*="drawerSizingWrapper_"] [class*="content"] *, [class*="imageWrapper_"], [class*="imageWrapper_"] *, [class*="avorite"]) { scale: 0.96; }
 
         [class*="layerContainer_"] :is([class^="menu_"], [class*=" menu_"], [class*="user-profile-popout"]) {
             animation: vc-ios-pop 0.28s cubic-bezier(0.25, 1.3, 0.45, 1);

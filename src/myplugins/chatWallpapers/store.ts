@@ -12,15 +12,31 @@ import { createAndAppendStyle } from "@utils/css";
 import { OptionType } from "@utils/types";
 import { ChannelStore, SelectedChannelStore } from "@webpack/common";
 
-export const DEFAULT_DIM = 45;
+/** Pictures show their real colors. The dim slider is there for chats where the text is hard to read */
+export const DEFAULT_DIM = 0;
+/** What it used to start at, which made every picture look washed out */
+const OLD_DEFAULT_DIM = 45;
 export const MAX_DIM = 85;
 
 export const settings = definePluginSettings({
     chats: {
         type: OptionType.CUSTOM,
         default: {} as Record<string, ChatWallpaper>
+    },
+    trueColors: {
+        type: OptionType.CUSTOM,
+        default: false
     }
 });
+
+/** Once, for wallpapers that were chosen when every one of them started out dimmed */
+export function showTrueColors() {
+    if (settings.store.trueColors) return;
+    const chats = { ...settings.store.chats };
+    for (const [id, wallpaper] of Object.entries(chats)) if (wallpaper.dim === OLD_DEFAULT_DIM) chats[id] = { ...wallpaper, dim: DEFAULT_DIM };
+    settings.store.chats = chats;
+    settings.store.trueColors = true;
+}
 
 let style: HTMLStyleElement | undefined;
 let url: string | null = null;

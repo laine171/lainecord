@@ -1,3 +1,6 @@
+Smoother chat: bubbles no longer slow down the chat while messages arrive or you scroll
+Chat wallpapers: pictures show their real colors instead of looking washed out. The Dim slider is still there if text gets hard to read
+Fixed: the star on GIFs works again, so you can add them to your favorites
 Smoother: settings are saved once instead of on every little change, and less runs in the background while you scroll, type or look at another window
 Games: each of you has one message that changes with every move instead of a new message per move. You still get told when it's your turn
 Control Center: open it from the call panel, so Privacy Mode is one tap away during a call

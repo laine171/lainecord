@@ -55,8 +55,12 @@ function onClick(e: MouseEvent) {
     const target = e.target as Element;
     const accessories = target.closest?.('[id^="message-accessories-"]');
     const wrapper = target.closest?.(WRAPPER);
-    // Buttons on top of the picture, like favorite or edit, keep working
-    if (!accessories || !wrapper || target.closest("button, [class*='hoverButton']")) return;
+    if (!accessories || !wrapper) return;
+    // Things on top of the picture, like the GIF star or edit, keep working. Some of them aren't real buttons
+    const control = target.closest("button, [role='button'], a[href]:not([class*='originalLink_']), [class*='hoverButton'], [class*='avorite']");
+    const img = wrapper.querySelector("img");
+    if (control && wrapper.contains(control) && !(img && control.contains(img))) return;
+    if (target.closest("[class*='avorite'], [class*='hoverButton']")) return;
 
     const photo = getPhoto(wrapper);
     if (!photo) return;
