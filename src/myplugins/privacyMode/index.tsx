@@ -119,6 +119,11 @@ export default definePlugin({
         callback(isActive() && Array.isArray(results) ? filterResults(results) : results, ...rest),
 
     start() {
+        // Only by hand from now on. It can still be turned back on in the Privacy Mode settings
+        if (!settings.store.manualSince) {
+            settings.store.autoEnable = false;
+            settings.store.manualSince = true;
+        }
         loadState();
         lastVersionActive = isActive();
         updateListShield();

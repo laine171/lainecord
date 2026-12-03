@@ -78,6 +78,19 @@ export function initGlassTheme(onChange: () => void) {
     window.addEventListener("blur", setAway);
     document.addEventListener("visibilitychange", setAway);
 
+    // Something is held and moved: a window, a slider, a selection
+    const root = document.documentElement;
+    let held = false;
+    document.addEventListener("pointerdown", () => held = true, { capture: true, passive: true });
+    document.addEventListener("pointermove", e => {
+        if (held && e.buttons && !root.classList.contains("vc-dragging")) root.classList.add("vc-dragging");
+    }, { capture: true, passive: true });
+    const drop = () => {
+        held = false;
+        root.classList.remove("vc-dragging");
+    };
+    for (const type of ["pointerup", "pointercancel", "blur"]) window.addEventListener(type, drop, { capture: true, passive: true });
+
     if (Settings.glassTheme.wallpaper) loadWallpaper().then(applyGlassTheme);
 
     SettingsStore.addGlobalChangeListener((_, path) => {

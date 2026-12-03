@@ -47,7 +47,14 @@ export const settings = definePluginSettings({
     autoEnable: {
         type: OptionType.BOOLEAN,
         description: "Turn on automatically when streaming is detected",
-        default: true,
+        default: false,
+        hidden: true
+    },
+    /** Turning on by itself used to be the default. It was switched off once for everybody */
+    manualSince: {
+        type: OptionType.BOOLEAN,
+        description: "Turning on by itself was switched off once",
+        default: false,
         hidden: true
     },
     autoDisable: {

@@ -1,3 +1,7 @@
+Fixed: the Friends page has no empty space or extra scrollbar below the lobby anymore
+Privacy Mode no longer turns on by itself when you stream. You can turn that back on in its settings
+Smoother: dragging windows and the server bar animation
+Fixed: hovering a message shows clearly on colorful themes
 Room shop: 46 new things for your room, all free, for him, her or anyone. Plus wallpapers and floors
 Sit and lie down: click a chair, sofa or bed in a room. People walk around furniture now
 Decorate from a room call: there's a Decorate button

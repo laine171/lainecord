@@ -166,6 +166,8 @@ const LIGHT_SURFACES = `
     --control-secondary-border-active: rgb(0 0 0 / 0.1) !important;
     --togglebutton-background-selected: rgb(255 255 255 / 0.62) !important;
     --message-highlight-background-default: rgb(255 255 255 / 0.32) !important;
+    --message-background-hover: rgb(255 255 255 / 0.42) !important;
+    --message-highlight-background-hover: rgb(255 255 255 / 0.5) !important;
     --mention-background: rgb(255 255 255 / 0.55) !important;
     --mention-foreground: var(--text-brand) !important;
 `;
@@ -492,6 +494,8 @@ const liveCss = ({ glows: [a, b, c] }: Preset) => `
         animation: vc-live-b 46s ease-in-out infinite alternate;
     }
     html.vc-away body::before, html.vc-away body::after { animation-play-state: paused; }
+    /* While something is dragged, the glass on top doesn't have to follow a moving background */
+    html.vc-dragging body::before, html.vc-dragging body::after { animation-play-state: paused; }
     @keyframes vc-live-a { from { transform: rotate(0deg) translate(-4%, -3%); } to { transform: rotate(70deg) translate(6%, 5%) scale(1.12); } }
     @keyframes vc-live-b { from { transform: rotate(10deg) translate(5%, 4%) scale(1.1); } to { transform: rotate(-80deg) translate(-6%, -4%); } }
     @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }

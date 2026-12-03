@@ -74,7 +74,8 @@ const controlsCss = `
 
 const motionCss = `
     @media (prefers-reduced-motion: no-preference) {
-        button:active, [role="button"]:active, [class*="blobContainer_"]:active { scale: 0.96; }
+        /* Not on things that get dragged around, like the screen share window */
+        :is(button, [role="button"], [class*="blobContainer_"]):active:not([class*="pictureInPicture"], [class*="pictureInPicture"] *, [draggable="true"]) { scale: 0.96; }
 
         [class*="layerContainer_"] :is([class^="menu_"], [class*=" menu_"], [class*="user-profile-popout"]) {
             animation: vc-ios-pop 0.28s cubic-bezier(0.25, 1.3, 0.45, 1);
@@ -92,10 +93,7 @@ const appIconsCss = `
     [class*="blobContainer_"] foreignObject { mask: none !important; }
     [class*="blobContainer_"] :is([class*="wrapper_"], [class*="childWrapper_"], img) { border-radius: 27% !important; }
     [class*="blobContainer_"] [class*="wrapper_"] { overflow: hidden; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); }
-    @media (prefers-reduced-motion: no-preference) {
-        [class*="blobContainer_"] { transition: scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
-        [class*="blobContainer_"]:hover { scale: 1.07; }
-    }
+    /* Growing under the pointer is the Dock's job, so there is only one thing moving them */
     [class*="numberBadge_"] { background-color: #e5342b !important; color: #fff !important; }
 `;
 

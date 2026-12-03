@@ -9,7 +9,7 @@ import { Logger } from "@utils/Logger";
 import { OptionType } from "@utils/types";
 import { MediaEngineStore, RTCConnectionStore, SelectedChannelStore, UserStore, VoiceStateStore } from "@webpack/common";
 
-import { ROOM_H, ROOM_W } from "../lobby/room/drawRoom";
+import { ROOM_W } from "../lobby/room/drawRoom";
 import type { Room } from "../lobby/room/room";
 import { FLOOR, getFreeSpot, SeatSpot } from "../lobby/room/space";
 

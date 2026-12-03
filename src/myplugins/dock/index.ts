@@ -13,6 +13,8 @@ const ICONS = '[class*="blobContainer_"], [class*="circleIconButton_"], .vc-spot
 const REACH = 110;
 /** More than this and an icon grows into the ones next to it */
 const MOST = 14;
+/** How much of the way to its new size an icon goes each frame. Smooth, without a transition restarting every move */
+const EASE = 0.28;
 
 const settings = definePluginSettings({
     strength: {
@@ -24,9 +26,16 @@ const settings = definePluginSettings({
     }
 });
 
+interface Icon {
+    el: HTMLElement;
+    y: number;
+    scale: number;
+}
+
 let frame = 0;
 let pointerY = 0;
-let icons: { el: HTMLElement; y: number; }[] = [];
+let inside = false;
+let icons: Icon[] = [];
 
 /** Grows towards the pointer and fades out smoothly */
 export const getScale = (distance: number, strength: number) => {
@@ -34,41 +43,69 @@ export const getScale = (distance: number, strength: number) => {
     return 1 + Math.min(MOST, Math.max(0, strength || 0)) / 100 * (1 - Math.cos(near * Math.PI)) / 2;
 };
 
-function apply() {
+function animate() {
     frame = 0;
     const { strength } = settings.store;
-    for (const { el, y } of icons) el.style.scale = getScale(pointerY - y, strength).toFixed(3);
+    let moving = false;
+    for (const icon of icons) {
+        const target = inside ? getScale(pointerY - icon.y, strength) : 1;
+        const next = Math.abs(target - icon.scale) < 0.002 ? target : icon.scale + (target - icon.scale) * EASE;
+        if (next !== icon.scale) {
+            icon.scale = next;
+            icon.el.style.scale = next === 1 ? "" : next.toFixed(4);
+            moving = true;
+        }
+    }
+    if (moving) frame = requestAnimationFrame(animate);
+    // Back to normal, so nothing is kept around
+    else if (!inside) reset();
 }
+
+const kick = () => frame ||= requestAnimationFrame(animate);
 
 function collect(list: Element) {
     icons = [...list.querySelectorAll<HTMLElement>(ICONS)].filter(el => !el.parentElement?.closest(ICONS)).map(el => {
         const box = el.getBoundingClientRect();
-        el.style.transition = "scale 0.12s ease-out";
-        return { el, y: box.top + box.height / 2 };
+        // Its own layer, so growing doesn't repaint its neighbours
+        el.style.willChange = "scale";
+        return { el, y: box.top + box.height / 2, scale: Number(el.style.scale) || 1 };
     });
 }
 
 function reset() {
     cancelAnimationFrame(frame);
     frame = 0;
-    for (const { el } of icons) el.style.removeProperty("scale");
+    for (const { el } of icons) {
+        el.style.removeProperty("scale");
+        el.style.removeProperty("will-change");
+    }
     icons = [];
 }
 
 function onMove(e: PointerEvent) {
     const list = (e.target as Element).closest?.(LIST);
     if (!list || Settings.liteMode.enabled || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        if (icons.length) reset();
+        // Shrinks back smoothly instead of snapping
+        if (inside) {
+            inside = false;
+            kick();
+        }
         return;
     }
     if (!icons.length) collect(list);
+    inside = true;
     pointerY = e.clientY;
-    frame ||= requestAnimationFrame(apply);
+    kick();
 }
 
 // Icons are somewhere else now
 function onWheel(e: Event) {
     if (icons.length && (e.target as Element).closest?.(LIST)) reset();
+}
+
+function onLeave() {
+    inside = false;
+    kick();
 }
 
 export default definePlugin({
@@ -82,13 +119,14 @@ export default definePlugin({
     start() {
         document.addEventListener("pointermove", onMove, { passive: true });
         document.addEventListener("wheel", onWheel, { passive: true });
-        document.documentElement.addEventListener("mouseleave", reset);
+        document.documentElement.addEventListener("mouseleave", onLeave);
     },
 
     stop() {
         document.removeEventListener("pointermove", onMove);
         document.removeEventListener("wheel", onWheel);
-        document.documentElement.removeEventListener("mouseleave", reset);
+        document.documentElement.removeEventListener("mouseleave", onLeave);
+        inside = false;
         reset();
     }
 });
