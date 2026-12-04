@@ -1,3 +1,4 @@
+Fixed: the message bar is frosted again, so messages behind it no longer show through as a see-through strip
 Lighter: the server icons no longer grow under the pointer, so moving over the server list costs nothing
 Memory: the friends lobby and the town give back their memory as soon as they close
 Smoother chat: bubbles no longer slow down the chat while messages arrive or you scroll

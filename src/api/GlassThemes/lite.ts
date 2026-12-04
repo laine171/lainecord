@@ -19,6 +19,7 @@ export const liteCss = (themed: boolean) => `
         [data-mana-component="modal"], [class*="layerContainer_"] :is([class^="menu_"], [class*=" menu_"]) { background: rgb(var(--vc-glass)) !important; }
         [class*="panels_"], [class*="layer_"] > *:has([class*="inboxTitle_"]), [class*="drawerSizingWrapper_"] > * { backdrop-filter: none !important; }
         [class*="layer_"] > *:has([class*="inboxTitle_"]), [class*="drawerSizingWrapper_"] > * { background: rgb(var(--vc-glass)) !important; }
+        [class*="channelTextArea_"]:not(:has([class*="channelTextArea_"])) { backdrop-filter: none !important; background: rgb(var(--vc-glass)) !important; }
     ` : ""}
     .vc-island, .vc-island-bubble, .vc-island-lock, .vc-welcome-screen, .vc-safe-card, .vc-sheet, .vc-photo, .vc-spot-panel, .vc-lobby-info, .vc-tap, .vc-mark, .vc-overlay:has(> .vc-mc) {
         backdrop-filter: none !important;

@@ -401,10 +401,13 @@ function glassCss({ preset, seeThrough, tint, blur, wallpaperUrl }: ThemeOptions
             border: none !important;
             box-shadow: none !important;
         }
+        /* Discord slides the bar 16px over the end of the chat, so it is frosted: messages under it blur instead of showing through */
         [class*="channelTextArea_"]:not(:has([class*="channelTextArea_"])) {
             border-radius: 22px;
             border-color: transparent !important;
             box-shadow: var(--vc-edge) !important;
+            background: var(--vc-sheen, none), rgb(var(--vc-glass) / ${blur >= 15 ? 0.62 : 0.94}) !important;
+            backdrop-filter: blur(${Math.max(blur, 1)}px) saturate(1.8);
         }
         [class*="channelTextArea_"] [class*="scrollableContainer_"] {
             border-radius: inherit;
