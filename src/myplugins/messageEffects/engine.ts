@@ -117,6 +117,11 @@ export function play(effect: Effect) {
     const gravity = effect === "confetti" ? 0.42 : effect === "fireworks" ? 0.06 : 0;
     const drag = effect === "confetti" ? 0.985 : effect === "fireworks" ? 0.965 : 1;
     const step = (now: number) => {
+        // 60 pictures a second, also on very fast screens
+        if (now - last < 15) {
+            frame = requestAnimationFrame(step);
+            return;
+        }
         const time = now - started;
         // Frames get skipped while Discord is busy
         const dt = Math.min(3, (now - last) / 16.7);

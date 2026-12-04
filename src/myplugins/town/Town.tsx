@@ -296,7 +296,8 @@ function Town({ close }: { close(): void; }) {
         const loop = (now: number) => {
             id = requestAnimationFrame(loop);
             // Half as many pictures are still enough to walk around
-            if (Settings.liteMode.enabled && now - last < 30) return;
+            // And no more than 60 on very fast screens
+            if (now - last < (Settings.liteMode.enabled ? 30 : 15)) return;
             const dt = Math.min(0.1, (now - last) / 1000);
             last = now;
             try {

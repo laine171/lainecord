@@ -28,8 +28,14 @@ function AvatarView({ id, size, mood, dancing }: { id: string | null; size: numb
         const me = UserStore.getCurrentUser()?.id ?? "0";
         const avatar = id ? getAvatar(id, false) ?? getDefault(id) : getMine() ?? getDefault(me);
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let frame = 0;
+        let frame = 0, last = 0;
         const loop = (now: number) => {
+            // 40 pictures a second, also on very fast screens
+            if (now - last < 24) {
+                frame = requestAnimationFrame(loop);
+                return;
+            }
+            last = now;
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, 300, 360);
             ctx.translate(150, 340);

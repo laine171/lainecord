@@ -122,6 +122,11 @@ export function StarCatch({ avatar, best, playsLeft, onDone }: { avatar: Avatar;
         if (!ctx) return;
         let id = 0, last = 0;
         const loop = (now: number) => {
+            // 60 pictures a second, also on very fast screens
+            if (last && now - last < 15) {
+                id = requestAnimationFrame(loop);
+                return;
+            }
             const r = round.current;
             ctx.setTransform(2, 0, 0, 2, 0, 0);
             if (r && state === "playing") {

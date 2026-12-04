@@ -47,8 +47,15 @@ function Preview({ avatar }: { avatar: Avatar; }) {
     useEffect(() => {
         let id = 0;
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let last = 0;
         const loop = (now: number) => {
             const time = now / 1000;
+            // 40 pictures a second, also on very fast screens
+            if (now - last < 24) {
+                id = requestAnimationFrame(loop);
+                return;
+            }
+            last = now;
             if (canvas.current) paint(canvas.current, current.current, 4, 460, { time: still ? 1 : time, waving: !still && time % 5 < 1.6 }, true);
             if (!still) id = requestAnimationFrame(loop);
         };

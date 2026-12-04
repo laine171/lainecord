@@ -30,8 +30,13 @@ export function Face({ userId, me, size, speaking }: { userId: string; me: boole
         };
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (!speaking || still) return paint(1, speaking);
+        let last = 0;
+        // 30 pictures a second are plenty for talking, also on very fast screens
         const loop = (now: number) => {
-            paint(now / 1000, true);
+            if (now - last >= 32) {
+                last = now;
+                paint(now / 1000, true);
+            }
             id = requestAnimationFrame(loop);
         };
         id = requestAnimationFrame(loop);

@@ -43,6 +43,11 @@ function Player({ channelId, messages, close }: { channelId: string; messages: M
         if (!playing) return;
         let id = 0, last = performance.now();
         const loop = (now: number) => {
+            // The page only has to change about 30 times a second
+            if (now - last < 32) {
+                id = requestAnimationFrame(loop);
+                return;
+            }
             const passed = Math.min(200, now - last) * speed;
             last = now;
             setTime(t => Math.min(length, t + passed));

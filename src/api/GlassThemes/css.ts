@@ -242,10 +242,11 @@ function accentCss(accent: string, selector = ":root, .visual-refresh, .theme-da
     }
     for (const n of [1, ...Array.from({ length: 24 }, (_, i) => (i + 1) * 4)])
         vars.push(`--opacity-blurple-${n}-hsl: ${hsl(s, l)} !important;`);
+    // One ::selection rule for the whole theme reads this. Each of those rules is checked on every element
+    vars.push(`--vc-selection: color-mix(in srgb, ${accent} 60%, transparent);`);
 
     return `
         ${selector} { ${vars.join(" ")} }
-        ::selection { background: color-mix(in srgb, ${accent} 60%, transparent); }
     `;
 }
 
@@ -530,6 +531,7 @@ const trafficLightsCss = `
 export function buildThemeCss(options: ThemeOptions) {
     return [
         accentCss(options.accent),
+        "::selection { background: var(--vc-selection); }",
         // Light mode can need a darker version, and dark mode a lighter one
         accentCss(getButtonColor(options.accent, getBackgrounds(options, false), false), ".theme-dark, .theme-darker, .theme-midnight"),
         accentCss(getButtonColor(options.accent, getBackgrounds(options, true), true), ".visual-refresh.theme-light, .theme-light"),
