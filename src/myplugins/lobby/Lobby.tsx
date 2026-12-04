@@ -242,6 +242,8 @@ export function Lobby({ full, onLeave = () => { }, onExpand }: { full?: boolean;
             seen.disconnect();
             window.removeEventListener("focus", wake);
             document.removeEventListener("visibilitychange", wake);
+            // Gives back the memory of the picture right away instead of whenever it gets cleaned up
+            el.width = el.height = 0;
         };
     }, []);
 

@@ -328,6 +328,8 @@ function Town({ close }: { close(): void; }) {
         return () => {
             cancelAnimationFrame(id);
             observer.disconnect();
+            // Gives back the memory of the picture right away instead of whenever it gets cleaned up
+            el.width = el.height = 0;
         };
     }, []);
 

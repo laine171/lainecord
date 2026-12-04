@@ -96,7 +96,6 @@ const appIconsCss = `
     [class*="blobContainer_"] foreignObject { mask: none !important; }
     [class*="blobContainer_"] :is([class*="wrapper_"], [class*="childWrapper_"], img) { border-radius: 27% !important; }
     [class*="blobContainer_"] [class*="wrapper_"] { overflow: hidden; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); }
-    /* Growing under the pointer is the Dock's job, so there is only one thing moving them */
     [class*="numberBadge_"] { background-color: #e5342b !important; color: #fff !important; }
 `;
 

@@ -1,3 +1,5 @@
+Lighter: the server icons no longer grow under the pointer, so moving over the server list costs nothing
+Memory: the friends lobby and the town give back their memory as soon as they close
 Smoother chat: bubbles no longer slow down the chat while messages arrive or you scroll
 Chat wallpapers: pictures show their real colors instead of looking washed out. The Dim slider is still there if text gets hard to read
 Fixed: the star on GIFs works again, so you can add them to your favorites
