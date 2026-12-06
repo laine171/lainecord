@@ -64,6 +64,8 @@ window.VencordNative = {
     native: {
         getVersions: () => ({}),
         supportsWindowsMaterial: () => false,
+        freeMemory: () => { },
+        getSystemMemory: () => ({ total: 0, free: 0 }) as any,
         openExternal: async url => void open(url, "_blank"),
         getRendererCss: async () => {
             if (IS_USERSCRIPT)

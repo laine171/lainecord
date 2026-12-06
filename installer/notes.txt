@@ -1,3 +1,6 @@
+Lighter on slower PCs: once, Lainecord offers Lite mode if a PC has little free memory, weak graphics, or Discord keeps getting stuck
+Memory: while Discord is minimized or in the background, it gives memory back to your other apps and games
+Memory: big theme background pictures are kept at screen size, which can save 50 MB or more
 Smoother: animations draw at most 30 to 60 times a second, also on very fast screens, and the theme takes less work every time something changes. Selected text also gets the right color in dark mode
 Fixed: the message bar is frosted again, so messages behind it no longer show through as a see-through strip
 Lighter: the server icons no longer grow under the pointer, so moving over the server list costs nothing

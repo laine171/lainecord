@@ -47,7 +47,7 @@ export async function replacePictures(pictures: [string, Blob][]) {
 }
 
 /** Photos straight from a camera are far bigger than any screen */
-export async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: Blob): Promise<Blob> {
     const bitmap = await createImageBitmap(file);
     try {
         const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
